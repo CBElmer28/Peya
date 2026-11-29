@@ -191,7 +191,6 @@ export class ReniecService {
     // 2. Si se ha configurado un TOKEN de API real de RENIEC (ej. apidni.com, apis.net.pe, decolecta, etc.)
     const apiToken = firstNonEmpty(
       [process.env.RENIEC_API_TOKEN, process.env.APIDNI_TOKEN, process.env.APIS_PERU_TOKEN],
-      'sk_13927.7UZKLPyLL51riGMBeVAMcBZFNfCJSmkK',
     );
 
     const apiUrl = firstNonEmpty(
@@ -199,7 +198,9 @@ export class ReniecService {
       'https://api.decolecta.com/v1/reniec/dni?numero=',
     );
 
+    // Sin token configurado no se consulta la API externa: se usa directamente el padron local.
     try {
+      if (!apiToken) throw new Error('RENIEC_API_TOKEN no configurado');
       const res = await fetch(`${apiUrl}${cleanDni}`, {
         headers: {
           Authorization: `Bearer ${apiToken}`,
