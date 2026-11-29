@@ -38,23 +38,30 @@ jobs:
 
       - name: Calcular y publicar el porcentaje
         run: |
-          measures=$(curl -sf "$SONAR_URL/api/measures/component?component=$PROJECT_KEY&metricKeys=cognitive_complexity,functions,ncloc")
+          measures=$(curl -sf "$SONAR_URL/api/measures/component?component=$PROJECT_KEY&metricKeys=cognitive_complexity,complexity,functions,ncloc")
           value() { echo "$measures" | jq -r --arg m "$1" '.component.measures[] | select(.metric == $m) | .value'; }
           total=$(value cognitive_complexity)
           functions=$(value functions)
           ncloc=$(value ncloc)
+          cyclomatic=$(value complexity)
 
           issues=$(curl -sf "$SONAR_URL/api/issues/search?componentKeys=$PROJECT_KEY&rules=typescript:S3776,javascript:S3776&resolved=false&ps=100")
           over=$(echo "$issues" | jq '.total')
 
-          read pct_over pct_ok avg <<< "$(awk -v o="$over" -v f="$functions" -v t="$total" \
-            'BEGIN { printf "%.2f %.2f %.2f", (f ? o*100/f : 0), (f ? 100-o*100/f : 0), (f ? t/f : 0) }')"
+          read pct_over pct_ok avg density cyc_density <<< "$(awk -v o="$over" -v f="$functions" -v t="$total" -v n="$ncloc" -v c="$cyclomatic" \
+            'BEGIN { printf "%.2f %.2f %.2f %.2f %.2f", (f ? o*100/f : 0), (f ? 100-o*100/f : 0), (f ? t/f : 0), (n ? t*100/n : 0), (n ? c*100/n : 0) }')"
 
           {
             echo "## Complejidad cognitiva · $PROJECT_KEY"
             echo ""
+            echo "### Densidad de complejidad cognitiva del proyecto: **${density}%**"
+            echo ""
+            echo "Puntos de complejidad cognitiva por cada 100 líneas de código ($total / $ncloc × 100)."
+            echo ""
             echo "| Indicador | Valor |"
             echo "|---|---|"
+            echo "| Densidad de complejidad cognitiva | **${density}%** |"
+            echo "| Densidad de complejidad ciclomática | ${cyc_density}% ($cyclomatic / $ncloc) |"
             echo "| Funciones que superan $THRESHOLD | **$over de $functions (${pct_over}%)** |"
             echo "| Funciones que cumplen (≤ $THRESHOLD) | **${pct_ok}%** |"
             echo "| Complejidad cognitiva total | $total |"
