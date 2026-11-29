@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   CheckCircle2,
   AlertCircle,
-  Loader2,
   Sparkles,
   LayoutGrid,
   List,
@@ -25,6 +24,7 @@ import { useAsyncData } from "@/lib/use-async-data"
 import { createAccountApi, getAccountsApi, getAccountDetailApi } from "@/lib/api-client"
 import { AccountDetailModal } from "@/components/account-detail-modal"
 import type { Account } from "@/lib/mock-api"
+import { BusyLabel } from "@/components/busy-label"
 
 type NewAccountType = "savings" | "checking" | "usd"
 
@@ -274,8 +274,7 @@ function CreateAccountModal({
                 disabled={loading}
                 className="btn-primary flex items-center gap-2 disabled:opacity-70"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                {loading ? "Creando cuenta..." : "Confirmar apertura"}
+                <BusyLabel busy={loading} busyLabel="Creando cuenta..." label="Confirmar apertura" icon={<ShieldCheck className="h-4 w-4" />} />
               </button>
             </div>
           </div>

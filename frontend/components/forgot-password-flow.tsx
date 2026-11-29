@@ -6,7 +6,6 @@ import {
   Mail,
   Lock,
   ArrowLeft,
-  Loader2,
   CheckCircle2,
   Clock,
   ShieldCheck,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react"
 import { forgotPasswordApi, verifyResetTokenApi, resetPasswordApi } from "@/lib/api-client"
 import { inputValue, passwordIssues, apiErrorMessage } from "@/lib/utils"
+import { BusyLabel } from "@/components/busy-label"
 
 type Step = "identifier" | "otp" | "newPassword" | "success"
 
@@ -179,8 +179,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
                 disabled={loading}
                 className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-brand-accent px-4 py-3 text-sm font-bold text-brand-bg transition-colors duration-150 hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-70"
               >
-                {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                {loading ? "Enviando código..." : "Enviar código de seguridad"}
+                <BusyLabel busy={loading} busyLabel="Enviando código..." label="Enviar código de seguridad" />
               </button>
             </form>
           )}
@@ -308,8 +307,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
                 disabled={loading || !passwordCheck.valid}
                 className="btn-primary flex w-full items-center justify-center gap-2 disabled:opacity-70"
               >
-                {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                {loading ? "Actualizando..." : "Guardar nueva contraseña"}
+                <BusyLabel busy={loading} busyLabel="Actualizando..." label="Guardar nueva contraseña" />
               </button>
             </form>
           )}

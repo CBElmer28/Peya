@@ -25,6 +25,7 @@ import {
   getAccountDetailApi,
 } from "@/lib/api-client"
 import type { Account, RecentRecipient, RecipientValidation, TransferReceipt, TransferResult } from "@/lib/mock-api"
+import { BusyLabel } from "@/components/busy-label"
 
 type TransferMode = "internal" | "third-party"
 type Step = 1 | 2 | 3
@@ -632,8 +633,7 @@ function parseBalanceNumber(balanceStr?: string): number {
               disabled={submitting}
               className="btn-primary flex-1 flex items-center justify-center gap-2 disabled:opacity-70 font-bold"
             >
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-              {submitting ? "Procesando..." : "Confirmar y Transferir"}
+              <BusyLabel busy={submitting} busyLabel="Procesando..." label="Confirmar y Transferir" icon={<ShieldCheck className="h-4 w-4" />} />
             </button>
           </div>
         </div>

@@ -44,6 +44,7 @@ import type {
   ClientStatus,
 } from "@/lib/mock-api"
 import type { AdminAccess, AssignableRole, SubadminView } from "@/lib/api-client"
+import { BusyLabel } from "@/components/busy-label"
 
 type AdminTab = "dashboard" | "clients" | "operations" | "subadmins"
 
@@ -719,8 +720,7 @@ function ChangeClientStatusDialog({
               text.buttonClass,
             )}
           >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-            {loading ? "Actualizando…" : text.confirm}
+            <BusyLabel busy={loading} busyLabel="Actualizando…" label={text.confirm} />
           </button>
         </div>
       </div>
@@ -1756,8 +1756,12 @@ function SubadminManagement({ access }: { access: AdminAccess }) {
 
         <div className="mt-5 flex justify-end">
           <button type="submit" disabled={saving || roles.length === 0} className="btn-primary inline-flex items-center gap-2 disabled:opacity-70">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <UserPlus className="h-4 w-4" aria-hidden="true" />}
-            {saving ? "Registrando…" : "Registrar subadministrador"}
+            <BusyLabel
+              busy={saving}
+              busyLabel="Registrando…"
+              label="Registrar subadministrador"
+              icon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
+            />
           </button>
         </div>
       </form>

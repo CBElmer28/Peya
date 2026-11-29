@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { assertValidRanges } from '../common/range-filters';
 import { assertUuid } from '../common/uuid';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -53,12 +54,7 @@ export class MovementsService {
    * Si se envia accountId ajeno el resultado es 404 (indistinguible de inexistente).
    */
   async search(clienteId: string, q: MovementsQueryDto): Promise<Page<MovementItem>> {
-    if (q.from && q.to && q.from > q.to) {
-      throw businessError(400, 'INVALID_DATE_RANGE', 'La fecha inicial no puede ser mayor que la final.');
-    }
-    if (q.minAmount != null && q.maxAmount != null && q.minAmount > q.maxAmount) {
-      throw businessError(400, 'INVALID_AMOUNT_RANGE', 'El monto mínimo no puede ser mayor que el máximo.');
-    }
+    assertValidRanges(q);
     for (const d of [q.from, q.to]) {
       if (d && Number.isNaN(Date.parse(`${d}T00:00:00Z`))) {
         throw businessError(400, 'INVALID_DATE', 'Fecha inválida.');

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { assertValidRanges } from '../common/range-filters';
 import { countPages, parsePagination } from '../common/pagination';
 import { UsersService } from '../users/users.service';
 import { AccountsService } from '../accounts/accounts.service';
@@ -7,7 +8,6 @@ import { maskCci } from '../common/masking';
 import { formatMoney } from '../common/money';
 import { Prisma } from '@prisma/client';
 import { QueryOperationsDto } from './dto/query-operations.dto';
-import { businessError } from '../common/business-error';
 
 export interface OperationItem {
   id: string;
@@ -179,12 +179,7 @@ export class AdminService {
     pageSize: number;
     totalPages: number;
   }> {
-    if (q.from && q.to && q.from > q.to) {
-      throw businessError(400, 'INVALID_DATE_RANGE', 'La fecha inicial no puede ser mayor que la final.');
-    }
-    if (q.minAmount != null && q.maxAmount != null && q.minAmount > q.maxAmount) {
-      throw businessError(400, 'INVALID_AMOUNT_RANGE', 'El monto mínimo no puede ser mayor que el máximo.');
-    }
+    assertValidRanges(q);
 
     const { page, pageSize } = parsePagination(q.page, q.pageSize);
     const offset = (page - 1) * pageSize;
