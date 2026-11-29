@@ -1,0 +1,73 @@
+name: Cognitive Complexity (SonarCloud)
+
+# Calcula el porcentaje de funciones que superan la complejidad cognitiva permitida
+# (regla S3776, umbral 15) usando la API publica de SonarCloud y lo publica en el
+# resumen de la ejecucion (pestaña Actions).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SONAR_URL: https://sonarcloud.io
+  PROJECT_KEY: CBElmer28_Peya
+  THRESHOLD: 15
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Esperar el analisis de SonarCloud de este commit
+        run: |
+          # El analisis automatico se lanza con el push; esperamos a que aparezca este commit.
+          for i in $(seq 1 60); do
+            rev=$(curl -sf "$SONAR_URL/api/project_analyses/search?project=$PROJECT_KEY&ps=1" | jq -r '.analyses[0].revision // empty')
+            if [ "$rev" = "$GITHUB_SHA" ]; then
+              echo "Analisis encontrado para $GITHUB_SHA"
+              exit 0
+            fi
+            echo "Esperando analisis ($i/60)... ultimo analizado: ${rev:-ninguno}"
+            sleep 15
+          done
+          echo "::warning::No se encontro el analisis de este commit; se usara el ultimo disponible."
+
+      - name: Calcular y publicar el porcentaje
+        run: |
+          measures=$(curl -sf "$SONAR_URL/api/measures/component?component=$PROJECT_KEY&metricKeys=cognitive_complexity,functions,ncloc")
+          value() { echo "$measures" | jq -r --arg m "$1" '.component.measures[] | select(.metric == $m) | .value'; }
+          total=$(value cognitive_complexity)
+          functions=$(value functions)
+          ncloc=$(value ncloc)
+
+          issues=$(curl -sf "$SONAR_URL/api/issues/search?componentKeys=$PROJECT_KEY&rules=typescript:S3776,javascript:S3776&resolved=false&ps=100")
+          over=$(echo "$issues" | jq '.total')
+
+          read pct_over pct_ok avg <<< "$(awk -v o="$over" -v f="$functions" -v t="$total" \
+            'BEGIN { printf "%.2f %.2f %.2f", (f ? o*100/f : 0), (f ? 100-o*100/f : 0), (f ? t/f : 0) }')"
+
+          {
+            echo "## Complejidad cognitiva · $PROJECT_KEY"
+            echo ""
+            echo "| Indicador | Valor |"
+            echo "|---|---|"
+            echo "| Funciones que superan $THRESHOLD | **$over de $functions (${pct_over}%)** |"
+            echo "| Funciones que cumplen (≤ $THRESHOLD) | **${pct_ok}%** |"
+            echo "| Complejidad cognitiva total | $total |"
+            echo "| Promedio por función | $avg |"
+            echo "| Líneas de código | $ncloc |"
+            echo ""
+            if [ "$over" -gt 0 ]; then
+              echo "### Funciones por encima del umbral"
+              echo ""
+              echo "$issues" | jq -r '.issues[] | "- `\(.component | sub("^[^:]*:"; ""))` línea \(.line): \(.message)"'
+            else
+              echo "Ninguna función supera la complejidad cognitiva de $THRESHOLD."
+            fi
+            echo ""
+            echo "> Requiere que la regla **S3776 (Cognitive Complexity)** esté activa en el Quality Profile de TypeScript/JavaScript; si no lo está, SonarCloud no reporta las funciones que la superan."
+          } >> "$GITHUB_STEP_SUMMARY"
