@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { assertUuid } from '../common/uuid';
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService, Tx } from '../prisma/prisma.service';
@@ -19,7 +20,6 @@ export interface SubadminView {
   createdAt: string;
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DENIED_ESCALATION = 'No puedes asignar ni modificar privilegios que tú mismo no posees.';
 const sorted = (s: Iterable<string>) => [...s].sort();
 
@@ -138,7 +138,7 @@ export class SubadminsService {
    *  - no se puede tocar a quien tiene permisos que el actor no posee.
    */
   async changeRoles(actor: AuthUser, targetId: string, roleNames: string[], ip: string): Promise<SubadminView> {
-    if (!UUID_RE.test(targetId)) throw new NotFoundException('Administrador no encontrado');
+    assertUuid(targetId, 'Administrador no encontrado');
     const names = [...new Set(roleNames)];
 
     if (targetId.toLowerCase() === actor.id.toLowerCase()) {

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { ArrowLeftRight, BellRing, FileText, LogIn, RefreshCw, ShieldAlert, Wallet } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, increment } from "@/lib/utils"
+import { useAsyncData } from "@/lib/use-async-data"
 import { useAuth } from "@/components/auth-provider"
 import {
   getNotificationApi,
@@ -94,53 +95,30 @@ export function NotificationsPanel({
   onNavigate?: (view: DashboardViewKey) => void
 }) {
   const { session } = useAuth()
-  const [notifications, setNotifications] = useState<AppNotification[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
-
-  useEffect(() => {
-    let active = true
-    if (!session) {
-      setNotifications([])
-      setError(false)
-      setLoading(false)
-      onUnreadCountChange?.(0)
-      return () => {
-        active = false
-      }
-    }
-
-    setLoading(true)
-    setError(false)
-    getNotificationsApi(session.token)
-      .then((data) => {
-        if (!active) return
-        setNotifications(data)
-        onUnreadCountChange?.(data.filter((notification) => notification.unread).length)
-      })
-      .catch((err) => {
-        console.error("Error cargando notificaciones:", err)
-        if (!active) return
-        setError(true)
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [session, retryCount, onUnreadCountChange])
+  const notificationsState = useAsyncData(
+    session ? () => getNotificationsApi(session.token) : null,
+    [session, retryCount],
+    "Error cargando notificaciones:",
+  )
+  const notifications: AppNotification[] = notificationsState.data ?? []
+  const setNotifications = notificationsState.setData
+  const loading = notificationsState.loading
+  const error = Boolean(notificationsState.error)
+  const loaded = notificationsState.data !== undefined
 
   const unreadCount = notifications.filter((n) => n.unread).length
+
+  // Mantiene sincronizado el contador del menu cada vez que cambian las notificaciones cargadas.
+  useEffect(() => {
+    if (loaded) onUnreadCountChange?.(unreadCount)
+  }, [loaded, unreadCount, onUnreadCountChange])
 
   const [selected, setSelected] = useState<AppNotification | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
   function applyRead(id: string) {
-    const next = notifications.map((n) => (n.id === id ? { ...n, unread: false } : n))
-    setNotifications(next)
-    onUnreadCountChange?.(next.filter((n) => n.unread).length)
+    setNotifications(notifications.map((n) => (n.id === id ? { ...n, unread: false } : n)))
   }
 
   async function markRead(id: string) {
@@ -160,8 +138,7 @@ export function NotificationsPanel({
     setActionError(null)
     try {
       await markAllNotificationsReadApi(session.token)
-      setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
-      onUnreadCountChange?.(0)
+      setNotifications(notifications.map((n) => ({ ...n, unread: false })))
     } catch (err) {
       console.error("Error marcando notificaciones como leídas:", err)
       setActionError("No pudimos marcar las notificaciones como leídas. Inténtalo nuevamente.")
@@ -199,7 +176,7 @@ export function NotificationsPanel({
           <p className="mt-1 text-xs text-brand-muted">Revisa tu conexión e inténtalo nuevamente.</p>
           <button
             type="button"
-            onClick={() => setRetryCount((count) => count + 1)}
+            onClick={() => setRetryCount(increment)}
             className="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm font-semibold text-brand-text transition-colors hover:bg-white/5"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />

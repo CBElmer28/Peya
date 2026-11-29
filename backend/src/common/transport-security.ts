@@ -39,6 +39,6 @@ export function databaseTlsWarning(env: NodeJS.ProcessEnv = process.env): string
   }
   const internal = ['localhost', '127.0.0.1'].includes(url.hostname) || url.hostname.endsWith('.internal');
   const sslmode = url.searchParams.get('sslmode');
-  const secure = sslmode === 'require' || sslmode === 'verify-ca' || sslmode === 'verify-full';
+  const secure = ['require', 'verify-ca', 'verify-full'].includes(String(sslmode));
   return internal || secure ? null : 'DATABASE_URL no exige TLS (agrega ?sslmode=require).';
 }

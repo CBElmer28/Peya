@@ -1,36 +1,21 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import { Wallet, PiggyBank, TrendingUp, ArrowUpRight, ArrowDownRight } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { getAccountsApi } from "@/lib/api-client"
+import { useAsyncData } from "@/lib/use-async-data"
 import type { Account } from "@/lib/mock-api"
 
 const ICONS = { wallet: Wallet, savings: PiggyBank, investment: TrendingUp } as const
 
 export function AccountSummary() {
   const { session } = useAuth()
-  const [accounts, setAccounts] = useState<Account[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!session) return
-    let active = true
-    getAccountsApi(session.token)
-      .then((data) => {
-        if (!active) return
-        setAccounts(data)
-        setLoading(false)
-      })
-      .catch((err) => {
-        console.error("Error cargando cuentas:", err)
-        if (!active) return
-        setLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [session])
+  const { data, loading } = useAsyncData(
+    session ? () => getAccountsApi(session.token) : null,
+    [session],
+    "Error cargando cuentas:",
+  )
+  const accounts: Account[] = data ?? []
 
   return (
     <section aria-labelledby="resumen-title">

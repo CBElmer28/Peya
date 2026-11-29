@@ -120,6 +120,47 @@ const KNOWN_DNI_CATALOG: Record<string, Omit<ReniecDniResponse, 'dni'>> = {
   },
 };
 
+/** Devuelve el primer valor no vacio de la lista, o el valor por defecto. */
+function firstNonEmpty(values: unknown[], fallback = ''): string {
+  const found = values.find((value) => typeof value === 'string' && value.length > 0);
+  return (found as string | undefined) ?? fallback;
+}
+
+/** Cada proveedor de RENIEC nombra distinto los campos: se toma el primero disponible. */
+const RENIEC_FIELDS = {
+  nombres: ['first_name', 'nombres', 'nombre', 'nombres_completos', 'nombre_completo'],
+  apellidoPaterno: ['first_last_name', 'apellidoPaterno', 'apellido_paterno', 'paterno'],
+  apellidoMaterno: ['second_last_name', 'apellidoMaterno', 'apellido_materno', 'materno'],
+  fechaNacimiento: ['fechaNacimiento', 'fecha_nacimiento', 'birth_date'],
+};
+
+function pickField(data: Record<string, unknown>, keys: string[], fallback = ''): string {
+  return firstNonEmpty(keys.map((key) => data[key]), fallback);
+}
+
+function unwrapReniecData(raw: any): Record<string, unknown> {
+  const inner = raw?.data;
+  const hasInner = typeof inner === 'object' && inner !== null && Object.keys(inner).length > 0;
+  return hasInner ? inner : raw;
+}
+
+/** Normaliza la respuesta del proveedor; null si no trae ningun nombre. */
+function parseReniecPerson(raw: any, dni: string): ReniecDniResponse | null {
+  const data = unwrapReniecData(raw);
+  const nombres = pickField(data, RENIEC_FIELDS.nombres);
+  const apellidoPaterno = pickField(data, RENIEC_FIELDS.apellidoPaterno);
+  const apellidoMaterno = pickField(data, RENIEC_FIELDS.apellidoMaterno);
+  const fullName = firstNonEmpty([data.full_name, [nombres, apellidoPaterno, apellidoMaterno].filter(Boolean).join(' ')]);
+  if (!nombres && !apellidoPaterno && !fullName) return null;
+  return {
+    dni,
+    nombres: firstNonEmpty([nombres, fullName], 'Ciudadano'),
+    apellidoPaterno,
+    apellidoMaterno,
+    fechaNacimiento: pickField(data, RENIEC_FIELDS.fechaNacimiento, '01/01/1995'),
+  };
+}
+
 @Injectable()
 export class ReniecService {
   private readonly logger = new Logger(ReniecService.name);
@@ -148,16 +189,15 @@ export class ReniecService {
     }
 
     // 2. Si se ha configurado un TOKEN de API real de RENIEC (ej. apidni.com, apis.net.pe, decolecta, etc.)
-    const apiToken =
-      process.env.RENIEC_API_TOKEN ||
-      process.env.APIDNI_TOKEN ||
-      process.env.APIS_PERU_TOKEN ||
-      'sk_13927.7UZKLPyLL51riGMBeVAMcBZFNfCJSmkK';
+    const apiToken = firstNonEmpty(
+      [process.env.RENIEC_API_TOKEN, process.env.APIDNI_TOKEN, process.env.APIS_PERU_TOKEN],
+      'sk_13927.7UZKLPyLL51riGMBeVAMcBZFNfCJSmkK',
+    );
 
-    const apiUrl =
-      process.env.RENIEC_API_URL ||
-      process.env.DECOLECTA_API_URL ||
-      'https://api.decolecta.com/v1/reniec/dni?numero=';
+    const apiUrl = firstNonEmpty(
+      [process.env.RENIEC_API_URL, process.env.DECOLECTA_API_URL],
+      'https://api.decolecta.com/v1/reniec/dni?numero=',
+    );
 
     try {
       const res = await fetch(`${apiUrl}${cleanDni}`, {
@@ -168,48 +208,10 @@ export class ReniecService {
       });
 
       if (res.ok) {
-        const raw = (await res.json()) as any;
-        const data = raw.data && typeof raw.data === 'object' && Object.keys(raw.data).length > 0 ? raw.data : raw;
-
-        const nombres =
-          data.first_name ||
-          data.nombres ||
-          data.nombre ||
-          data.nombres_completos ||
-          data.nombre_completo ||
-          '';
-        const apellidoPaterno =
-          data.first_last_name ||
-          data.apellidoPaterno ||
-          data.apellido_paterno ||
-          data.paterno ||
-          '';
-        const apellidoMaterno =
-          data.second_last_name ||
-          data.apellidoMaterno ||
-          data.apellido_materno ||
-          data.materno ||
-          '';
-        const fechaNacimiento =
-          data.fechaNacimiento ||
-          data.fecha_nacimiento ||
-          data.birth_date ||
-          '01/01/1995';
-
-        const fullName =
-          data.full_name ||
-          [nombres, apellidoPaterno, apellidoMaterno].filter(Boolean).join(' ') ||
-          '';
-
-        if (nombres || apellidoPaterno || fullName) {
+        const person = parseReniecPerson((await res.json()) as any, cleanDni);
+        if (person) {
           this.logger.log(`Consulta RENIEC en vivo exitosa para DNI ${cleanDni} vía API externa`);
-          return {
-            dni: cleanDni,
-            nombres: nombres || fullName || 'Ciudadano',
-            apellidoPaterno: apellidoPaterno || '',
-            apellidoMaterno: apellidoMaterno || '',
-            fechaNacimiento,
-          };
+          return person;
         }
       }
     } catch (err) {

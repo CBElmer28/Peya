@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useAsyncData } from "@/lib/use-async-data"
 import {
   X,
   Copy,
@@ -18,9 +19,11 @@ import {
   ChevronRight,
   Loader2,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, maskCci, toggle, previousPage, nextPage } from "@/lib/utils"
 import { getAccountDetailApi } from "@/lib/api-client"
 import type { Account, Movement } from "@/lib/mock-api"
+
+const ACCOUNT_TYPE_ICONS: Record<string, typeof CreditCard> = { savings: PiggyBank, checking: Wallet }
 
 interface AccountDetailModalProps {
   open: boolean
@@ -38,47 +41,28 @@ export function AccountDetailModal({
   onTransferFromAccount,
 }: AccountDetailModalProps) {
   const [copied, setCopied] = useState(false)
-  const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
-  const [movements, setMovements] = useState<Movement[]>([])
-  const [totalPages, setTotalPages] = useState(1)
-  const [totalMovements, setTotalMovements] = useState(0)
-  const [detailedAccount, setDetailedAccount] = useState<Account | null>(null)
   const [showFullCci, setShowFullCci] = useState(true)
 
   useEffect(() => {
-    setDetailedAccount(null)
     setShowFullCci(true)
   }, [account?.id])
 
-  useEffect(() => {
-    if (!open || !account) return
-    let active = true
-    setLoading(true)
-
-    getAccountDetailApi(token, account.id, page)
-      .then((res) => {
-        if (!active) return
-        if (res.account) {
-          setDetailedAccount(res.account)
-        }
-        setMovements(res.movements.items)
-        setTotalPages(res.movements.totalPages || 1)
-        setTotalMovements(res.movements.total || 0)
-        setLoading(false)
-      })
-      .catch((err) => {
-        console.error("Error cargando detalle de cuenta:", err)
-        if (!active) return
-        setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [open, account, token, page])
+  const detail = useAsyncData(
+    open && account ? () => getAccountDetailApi(token, account.id, page) : null,
+    [open, account, token, page],
+    "Error cargando detalle de cuenta:",
+  )
+  const loading = detail.loading
+  const movements: Movement[] = detail.data?.movements.items ?? []
+  const totalPages = detail.data?.movements.totalPages || 1
+  const totalMovements = detail.data?.movements.total || 0
+  // Solo se usa el detalle si corresponde a la cuenta abierta (evita mostrar datos de la anterior).
+  const detailedAccount = detail.data?.account?.id === account?.id ? detail.data?.account : null
 
   if (!open || !account) return null
+
+  const AccountTypeIcon = ACCOUNT_TYPE_ICONS[account.type] ?? CreditCard
 
   const activeAccount = detailedAccount || account
   const validCciToCopy =
@@ -95,8 +79,7 @@ export function AccountDetailModal({
 
   // Enmascaramiento según regla HU06 y HU07
   const rawCci = activeAccount.fullCci || activeAccount.cci || "191-00000000-00"
-  const parts = rawCci.split("-")
-  const maskedCci = parts.length === 3 ? `${parts[0]}-****-${parts[2]}` : `****${rawCci.slice(-4)}`
+  const maskedCci = maskCci(rawCci)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -113,13 +96,7 @@ export function AccountDetailModal({
         <div className="flex items-start justify-between border-b border-white/10 pb-4">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-accent/15 text-brand-accent">
-              {account.type === "savings" ? (
-                <PiggyBank className="h-6 w-6" />
-              ) : account.type === "checking" ? (
-                <Wallet className="h-6 w-6" />
-              ) : (
-                <CreditCard className="h-6 w-6" />
-              )}
+              <AccountTypeIcon className="h-6 w-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -165,7 +142,7 @@ export function AccountDetailModal({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setShowFullCci((v) => !v)}
+                  onClick={() => setShowFullCci(toggle)}
                   className="rounded-lg p-1 text-brand-muted hover:bg-white/10 hover:text-brand-text transition-colors"
                   title={showFullCci ? "Ocultar dígitos del CCI" : "Mostrar CCI completo"}
                 >
@@ -257,7 +234,7 @@ export function AccountDetailModal({
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  onClick={() => setPage(previousPage)}
                   disabled={page <= 1}
                   className="rounded-lg border border-white/10 p-1.5 hover:bg-white/5 disabled:opacity-40"
                   aria-label="Página anterior"
@@ -266,7 +243,7 @@ export function AccountDetailModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  onClick={() => setPage(nextPage(totalPages))}
                   disabled={page >= totalPages}
                   className="rounded-lg border border-white/10 p-1.5 hover:bg-white/5 disabled:opacity-40"
                   aria-label="Página siguiente"

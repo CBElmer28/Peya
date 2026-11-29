@@ -3,24 +3,17 @@
 import { useEffect, useState } from "react"
 import {
   ArrowLeftRight,
-  Check,
   AlertCircle,
   AlertTriangle,
   Loader2,
   Users,
-  Building2,
   Printer,
-  Download,
-  Share2,
-  Sparkles,
   ShieldCheck,
   CheckCircle2,
   RotateCcw,
-  Clock,
-  ChevronRight,
   UserCheck,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, inputValue, apiErrorMessage } from "@/lib/utils"
 import { useAuth } from "@/components/auth-provider"
 import {
   getAccountsApi,
@@ -32,9 +25,31 @@ import {
   getAccountDetailApi,
 } from "@/lib/api-client"
 import type { Account, RecentRecipient, RecipientValidation, TransferReceipt, TransferResult } from "@/lib/mock-api"
+import { BusyLabel } from "@/components/busy-label"
 
 type TransferMode = "internal" | "third-party"
 type Step = 1 | 2 | 3
+
+const MODE_LABELS: Record<TransferMode, { long: string; short: string }> = {
+  internal: { long: "Transferencia entre cuentas propias", short: "Entre cuentas propias" },
+  "third-party": { long: "Transferencia a terceros", short: "A terceros" },
+}
+
+function StepBadge({ number, label, active }: { number: number; label: string; active: boolean }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span
+        className={cn(
+          "flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold",
+          active ? "bg-brand-accent text-brand-bg" : "bg-white/10 text-brand-muted",
+        )}
+      >
+        {number}
+      </span>
+      <span className={cn("text-xs font-semibold", active ? "text-brand-text" : "text-brand-muted")}>{label}</span>
+    </div>
+  )
+}
 
 export function TransferFlow() {
   const { session } = useAuth()
@@ -102,6 +117,7 @@ function parseBalanceNumber(balanceStr?: string): number {
 
   // Cuenta origen seleccionada
   const sourceAccount = userAccounts.find((a) => a.id === sourceAccountId)
+  const currencySymbol = sourceAccount?.currency === "USD" ? "$" : "S/."
   // Cuenta destino propia seleccionada
   const destAccount = userAccounts.find((a) => a.id === destinationAccountId)
 
@@ -132,7 +148,7 @@ function parseBalanceNumber(balanceStr?: string): number {
       setValidatedRecipient(res)
     } catch (err: any) {
       setValidatedRecipient(null)
-      const msg = err?.message || err?.body?.message
+      const msg = apiErrorMessage(err)
       if (msg === "USE_OWN_TRANSFER" || msg?.includes("tuya")) {
         setRecipientError("La cuenta destino te pertenece. Usa la pestaña 'Entre mis cuentas'.")
       } else {
@@ -252,7 +268,7 @@ function parseBalanceNumber(balanceStr?: string): number {
           setReceipt({
             operationId: opId,
             reference: res.reference,
-            type: mode === "internal" ? "Transferencia entre cuentas propias" : "Transferencia a terceros",
+            type: MODE_LABELS[mode].long,
             dateTime: new Date().toISOString(),
             amount: num.toFixed(2),
             currency: sourceAccount?.currency || "PEN",
@@ -274,7 +290,7 @@ function parseBalanceNumber(balanceStr?: string): number {
       setStep(3)
     } catch (err: any) {
       console.error("Error al transferir:", err)
-      const msg = err?.message || err?.body?.message || "Ocurrió un error al procesar la transferencia."
+      const msg = apiErrorMessage(err, "Ocurrió un error al procesar la transferencia.")
       setFormError(msg === "INSUFFICIENT_FUNDS" ? "Saldo insuficiente en la cuenta de origen." : msg)
     } finally {
       setSubmitting(false)
@@ -346,7 +362,7 @@ function parseBalanceNumber(balanceStr?: string): number {
               <select
                 id="src-account"
                 value={sourceAccountId}
-                onChange={(e) => setSourceAccountId(e.target.value)}
+                onChange={inputValue(setSourceAccountId)}
                 className="input-base mt-1.5 font-medium"
               >
                 {userAccounts.map((acc) => (
@@ -372,7 +388,7 @@ function parseBalanceNumber(balanceStr?: string): number {
                 <select
                   id="dst-account"
                   value={destinationAccountId}
-                  onChange={(e) => setDestinationAccountId(e.target.value)}
+                  onChange={inputValue(setDestinationAccountId)}
                   className="input-base mt-1.5 font-medium"
                 >
                   <option value="">Selecciona cuenta de destino...</option>
@@ -486,7 +502,7 @@ function parseBalanceNumber(balanceStr?: string): number {
               </label>
               <div className="relative mt-1.5">
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-brand-muted">
-                  {sourceAccount?.currency === "USD" ? "$" : "S/."}
+                  {currencySymbol}
                 </span>
                 <input
                   id="transfer-amount"
@@ -494,7 +510,7 @@ function parseBalanceNumber(balanceStr?: string): number {
                   min="0.01"
                   step="0.01"
                   value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  onChange={inputValue(setAmount)}
                   placeholder="0.00"
                   className="input-base pl-12 text-lg font-bold"
                 />
@@ -510,7 +526,7 @@ function parseBalanceNumber(balanceStr?: string): number {
                 id="transfer-desc"
                 type="text"
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={inputValue(setDescription)}
                 placeholder="Ej. Alquiler, Ahorro mensual, Compra..."
                 className="input-base mt-1.5"
               />
@@ -553,7 +569,7 @@ function parseBalanceNumber(balanceStr?: string): number {
             <div className="flex justify-between text-sm">
               <span className="text-brand-muted">Tipo de operación:</span>
               <span className="font-bold text-brand-text">
-                {mode === "internal" ? "Transferencia entre cuentas propias" : "Transferencia a terceros"}
+                {MODE_LABELS[mode].long}
               </span>
             </div>
 
@@ -590,7 +606,7 @@ function parseBalanceNumber(balanceStr?: string): number {
             <div className="flex items-center justify-between border-t border-white/10 pt-3">
               <span className="text-base font-bold text-brand-text">Total a debitar:</span>
               <span className="text-2xl font-extrabold text-brand-accent">
-                {sourceAccount?.currency === "USD" ? "$" : "S/."} {Number(amount).toFixed(2)}
+                {currencySymbol} {Number(amount).toFixed(2)}
               </span>
             </div>
           </div>
@@ -617,8 +633,7 @@ function parseBalanceNumber(balanceStr?: string): number {
               disabled={submitting}
               className="btn-primary flex-1 flex items-center justify-center gap-2 disabled:opacity-70 font-bold"
             >
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-              {submitting ? "Procesando..." : "Confirmar y Transferir"}
+              <BusyLabel busy={submitting} busyLabel="Procesando..." label="Confirmar y Transferir" icon={<ShieldCheck className="h-4 w-4" />} />
             </button>
           </div>
         </div>
@@ -668,7 +683,7 @@ function parseBalanceNumber(balanceStr?: string): number {
                 Monto Transferido
               </span>
               <p className="mt-1 text-3xl sm:text-4xl font-black tracking-tight text-brand-accent">
-                {receipt?.amountFormatted || `${sourceAccount?.currency === "USD" ? "$" : "S/."} ${Number(amount).toFixed(2)}`}
+                {receipt?.amountFormatted || `${currencySymbol} ${Number(amount).toFixed(2)}`}
               </p>
             </div>
 
@@ -684,7 +699,7 @@ function parseBalanceNumber(balanceStr?: string): number {
               <div className="flex justify-between border-b border-white/5 pb-2.5">
                 <span className="text-brand-muted">Tipo de transferencia:</span>
                 <span className="font-semibold text-brand-text">
-                  {receipt?.type || (mode === "internal" ? "Entre cuentas propias" : "A terceros")}
+                  {receipt?.type || MODE_LABELS[mode].short}
                 </span>
               </div>
 
@@ -763,35 +778,10 @@ function parseBalanceNumber(balanceStr?: string): number {
       {/* Indicador de Pasos */}
       {step < 3 && (
         <div className="flex items-center justify-center gap-3 py-2">
-          <div className="flex items-center gap-2">
-            <span
-              className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold",
-                step >= 1 ? "bg-brand-accent text-brand-bg" : "bg-white/10 text-brand-muted",
-              )}
-            >
-              1
-            </span>
-            <span className={cn("text-xs font-semibold", step >= 1 ? "text-brand-text" : "text-brand-muted")}>
-              Datos de operación
-            </span>
-          </div>
-
+          {/* El indicador solo se muestra en los pasos 1 y 2: el paso 1 siempre esta completado o en curso. */}
+          <StepBadge number={1} label="Datos de operación" active />
           <div className={cn("h-0.5 w-12", step >= 2 ? "bg-brand-accent" : "bg-white/10")} />
-
-          <div className="flex items-center gap-2">
-            <span
-              className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold",
-                step === 2 ? "bg-brand-accent text-brand-bg" : "bg-white/10 text-brand-muted",
-              )}
-            >
-              2
-            </span>
-            <span className={cn("text-xs font-semibold", step === 2 ? "text-brand-text" : "text-brand-muted")}>
-              Confirmación
-            </span>
-          </div>
+          <StepBadge number={2} label="Confirmación" active={step === 2} />
         </div>
       )}
 

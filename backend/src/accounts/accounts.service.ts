@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { isUuid, assertUuid } from '../common/uuid';
 import { randomInt } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { CreateAccountDto } from './dto/create-account.dto';
@@ -88,8 +89,6 @@ export function toAccountDto(r: CuentaRow): Account {
   };
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (v: string): boolean => UUID_RE.test(v);
 
 @Injectable()
 export class AccountsService {
@@ -115,7 +114,7 @@ export class AccountsService {
    * responden igual (404) para no permitir enumerar cuentas de otros clientes.
    */
   async getOwnedAccount(clienteId: string, accountId: string): Promise<Account> {
-    if (!isUuid(accountId)) throw new NotFoundException('Cuenta no encontrada');
+    assertUuid(accountId, 'Cuenta no encontrada');
     const rows = await this.prisma.$queryRaw<CuentaRow[]>`
       SELECT c.id::text AS id, t.codigo, t.nombre, t.descripcion, c.moneda, c.cci, c.saldo,
              c.estado_cuenta, c.fecha_apertura
@@ -143,7 +142,7 @@ export class AccountsService {
       // Serializa aperturas concurrentes del mismo cliente (regla de maximo de cuentas sin carreras).
       const cliente = await tx.$queryRaw<{ estado: string }[]>`
         SELECT estado FROM cliente WHERE id = ${user.id}::uuid FOR UPDATE`;
-      if (!cliente.length || cliente[0].estado !== 'ACTIVO') {
+      if (cliente[0]?.estado !== 'ACTIVO') {
         throw businessError(403, 'CLIENT_NOT_ACTIVE', 'Tu usuario no está habilitado para abrir cuentas.');
       }
 

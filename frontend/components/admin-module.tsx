@@ -18,8 +18,9 @@ import {
   UserPlus,
   ShieldOff,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, errorName, errorMessage, replaceById, describedBy, inputValue, increment, getErrorField, getErrorCode } from "@/lib/utils"
 import { useAuth } from "@/components/auth-provider"
+import { useAsyncData } from "@/lib/use-async-data"
 import { AdminOperations } from "@/components/admin-operations"
 import {
   getClientsApi,
@@ -43,29 +44,30 @@ import type {
   ClientStatus,
 } from "@/lib/mock-api"
 import type { AdminAccess, AssignableRole, SubadminView } from "@/lib/api-client"
+import { BusyLabel } from "@/components/busy-label"
 
 type AdminTab = "dashboard" | "clients" | "operations" | "subadmins"
 
 const PAGE_SIZE = 5
 
-function StatusBadge({ label, tone }: { label: string; tone: "positive" | "negative" }) {
+const STATUS_BADGE_STYLES = {
+  positive: { badge: "bg-brand-positive/15 text-brand-positive", dot: "bg-brand-positive" },
+  negative: { badge: "bg-brand-negative/15 text-brand-negative", dot: "bg-brand-negative" },
+}
+
+/** Insignia de estado: verde si `active`, roja si no. `labels` = [texto activo, texto inactivo]. */
+function StatusBadge({ active, labels }: { active: boolean; labels: [string, string] }) {
+  const style = active ? STATUS_BADGE_STYLES.positive : STATUS_BADGE_STYLES.negative
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
-        tone === "positive"
-          ? "bg-brand-positive/15 text-brand-positive"
-          : "bg-brand-negative/15 text-brand-negative",
-      )}
-    >
-      <span
-        className={cn("h-1.5 w-1.5 rounded-full", tone === "positive" ? "bg-brand-positive" : "bg-brand-negative")}
-        aria-hidden="true"
-      />
-      {label}
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold", style.badge)}>
+      <span className={cn("h-1.5 w-1.5 rounded-full", style.dot)} aria-hidden="true" />
+      {labels[active ? 0 : 1]}
     </span>
   )
 }
+
+const CLIENT_STATUS_LABELS: [string, string] = ["Activo", "Inactivo"]
+const ACCOUNT_STATUS_LABELS: [string, string] = ["Activa", "Bloqueada"]
 
 function Pagination({
   page,
@@ -397,7 +399,7 @@ function ClientDialog({
               }}
               maxLength={100}
               aria-invalid={Boolean(fieldErrors.name)}
-              aria-describedby={fieldErrors.name ? "client-name-error" : undefined}
+              aria-describedby={describedBy(fieldErrors.name, "client-name-error")}
               className="input-base"
               placeholder="Nombre y apellido"
             />
@@ -415,7 +417,7 @@ function ClientDialog({
               }}
               maxLength={255}
               aria-invalid={Boolean(fieldErrors.email)}
-              aria-describedby={fieldErrors.email ? "client-email-error" : undefined}
+              aria-describedby={describedBy(fieldErrors.email, "client-email-error")}
               className="input-base"
               placeholder="usuario@peya.com"
             />
@@ -633,8 +635,8 @@ function ChangeClientStatusDialog({
 }) {
   const dialogRef = useRef<HTMLDivElement | null>(null)
   const cancelButtonRef = useRef<HTMLButtonElement | null>(null)
-  const nextStatus = client?.status === "active" ? "inactive" : "active"
-  const isBlocking = nextStatus === "inactive"
+  const isBlocking = client?.status === "active"
+  const text = isBlocking ? BLOCK_DIALOG_TEXT : UNBLOCK_DIALOG_TEXT
 
   useEffect(() => {
     if (!client) return
@@ -643,25 +645,8 @@ function ChangeClientStatusDialog({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (!client) return
-      if (event.key === "Escape" && !loading) {
-        event.preventDefault()
-        onClose()
-        return
-      }
-      if (event.key !== "Tab") return
-
-      const focusable = getFocusableElements(dialogRef.current)
-      if (focusable.length === 0) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
+      // Mientras se guarda, Escape no cierra el dialogo.
+      if (client) handleDialogKeyDown(event, dialogRef.current, loading ? () => undefined : onClose)
     }
 
     document.addEventListener("keydown", handleKeyDown)
@@ -691,23 +676,21 @@ function ChangeClientStatusDialog({
           <span
             className={cn(
               "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-              isBlocking ? "bg-brand-negative/15 text-brand-negative" : "bg-brand-positive/15 text-brand-positive",
+              text.iconClass,
             )}
           >
-            {isBlocking ? <ShieldOff className="h-5 w-5" aria-hidden="true" /> : <ShieldCheck className="h-5 w-5" aria-hidden="true" />}
+            <text.Icon className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
             <h3 id="client-status-title" className="text-lg font-bold text-brand-text">
-              {isBlocking ? "¿Bloquear usuario?" : "¿Desbloquear usuario?"}
+              {text.title}
             </h3>
             <p id="client-status-description" className="mt-2 text-sm text-brand-muted">
               {client.name} está actualmente{" "}
               <span className="font-semibold text-brand-text">
-                {client.status === "active" ? "activo" : "inactivo"}
+                {text.currentStatus}
               </span>
-              . {isBlocking
-                ? "Al bloquearlo, su acceso al sistema quedará desactivado."
-                : "Al desbloquearlo, podrá volver a acceder al sistema."}
+              . {text.description}
             </p>
           </div>
         </div>
@@ -734,16 +717,35 @@ function ChangeClientStatusDialog({
             disabled={loading}
             className={cn(
               "inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-              isBlocking ? "bg-brand-negative hover:opacity-90" : "bg-brand-positive hover:opacity-90",
+              text.buttonClass,
             )}
           >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-            {loading ? "Actualizando…" : isBlocking ? "Confirmar bloqueo" : "Confirmar desbloqueo"}
+            <BusyLabel busy={loading} busyLabel="Actualizando…" label={text.confirm} />
           </button>
         </div>
       </div>
     </div>
   )
+}
+
+const BLOCK_DIALOG_TEXT = {
+  Icon: ShieldOff,
+  iconClass: "bg-brand-negative/15 text-brand-negative",
+  buttonClass: "bg-brand-negative hover:opacity-90",
+  title: "¿Bloquear usuario?",
+  currentStatus: "activo",
+  description: "Al bloquearlo, su acceso al sistema quedará desactivado.",
+  confirm: "Confirmar bloqueo",
+}
+
+const UNBLOCK_DIALOG_TEXT: typeof BLOCK_DIALOG_TEXT = {
+  Icon: ShieldCheck,
+  iconClass: "bg-brand-positive/15 text-brand-positive",
+  buttonClass: "bg-brand-positive hover:opacity-90",
+  title: "¿Desbloquear usuario?",
+  currentStatus: "inactivo",
+  description: "Al desbloquearlo, podrá volver a acceder al sistema.",
+  confirm: "Confirmar desbloqueo",
 }
 
 function ClientDetailsDialog({
@@ -810,7 +812,7 @@ function ClientDetailsDialog({
           <div>
             <dt className="text-xs font-medium text-brand-muted">Estado</dt>
             <dd className="mt-1">
-              <StatusBadge label={client.status === "active" ? "Activo" : "Inactivo"} tone={client.status === "active" ? "positive" : "negative"} />
+              <StatusBadge active={client.status === "active"} labels={CLIENT_STATUS_LABELS} />
             </dd>
           </div>
           <div>
@@ -840,46 +842,35 @@ function ClientDetailsDialog({
   )
 }
 
+const ACCOUNT_FILTER_MATCHERS: Record<AccountFilter, (account: SupervisedAccount) => boolean> = {
+  all: () => true,
+  active: (account) => account.status === "active",
+  blocked: (account) => account.status === "blocked",
+  recent: (account) => account.recent,
+}
+
 function AdminDashboard() {
   const { session } = useAuth()
-  const [metrics, setMetrics] = useState<AdminMetric[]>([])
-  const [accounts, setAccounts] = useState<SupervisedAccount[]>([])
-  const [loading, setLoading] = useState(true)
+  const dashboard = useAsyncData(
+    session
+      ? () => Promise.all([getAdminMetricsApi(session.token), getSupervisedAccountsApi(session.token)])
+      : null,
+    [session],
+    "Error cargando dashboard:",
+  )
+  const [metrics, accounts]: [AdminMetric[], SupervisedAccount[]] = dashboard.data ?? [[], []]
+  const loading = dashboard.loading
   const [search, setSearch] = useState("")
   const [filter, setFilter] = useState<AccountFilter>("all")
   const [page, setPage] = useState(1)
 
-  useEffect(() => {
-    if (!session) return
-    let active = true
-    setLoading(true)
-    Promise.all([getAdminMetricsApi(session.token), getSupervisedAccountsApi(session.token)])
-      .then(([m, a]) => {
-        if (!active) return
-        setMetrics(m)
-        setAccounts(a)
-        setLoading(false)
-      })
-      .catch((err) => {
-        console.error("Error cargando dashboard:", err)
-        if (!active) return
-        setLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [session])
 
   const filtered = useMemo(() => {
     return accounts.filter((a) => {
       const matchesSearch =
         a.client.toLowerCase().includes(search.toLowerCase()) ||
         a.number.toLowerCase().includes(search.toLowerCase())
-      const matchesFilter =
-        filter === "all" ||
-        (filter === "active" && a.status === "active") ||
-        (filter === "blocked" && a.status === "blocked") ||
-        (filter === "recent" && a.recent)
+      const matchesFilter = ACCOUNT_FILTER_MATCHERS[filter](a)
       return matchesSearch && matchesFilter
     })
   }, [accounts, search, filter])
@@ -933,7 +924,7 @@ function AdminDashboard() {
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={inputValue(setSearch)}
               placeholder="Buscar cliente o cuenta..."
               className="input-base pl-9"
               aria-label="Buscar cuenta"
@@ -991,10 +982,7 @@ function AdminDashboard() {
                     <td className="px-4 py-3 text-brand-light">{a.type}</td>
                     <td className="px-4 py-3 font-semibold text-brand-text">{a.balance}</td>
                     <td className="px-4 py-3">
-                      <StatusBadge
-                        label={a.status === "active" ? "Activa" : "Bloqueada"}
-                        tone={a.status === "active" ? "positive" : "negative"}
-                      />
+                      <StatusBadge active={a.status === "active"} labels={ACCOUNT_STATUS_LABELS} />
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-2">
@@ -1031,10 +1019,18 @@ function AdminDashboard() {
 
 function ClientManagement({ canManage, canAssignRoles }: { canManage: boolean; canAssignRoles: boolean }) {
   const { session } = useAuth()
-  const [clients, setClients] = useState<Client[]>([])
-  const [loading, setLoading] = useState(true)
-  const [clientsLoadError, setClientsLoadError] = useState("")
   const [clientsReloadCount, setClientsReloadCount] = useState(0)
+  const clientsState = useAsyncData(
+    session ? () => getClientsApi(session.token) : null,
+    [session, clientsReloadCount],
+    "Error cargando clientes:",
+  )
+  const clients: Client[] = clientsState.data ?? []
+  const loading = clientsState.loading
+  const setClients = (update: (current: Client[]) => Client[]) => clientsState.setData((current) => update(current ?? []))
+  const clientsLoadError = clientsState.error
+    ? errorMessage(clientsState.error, "No se pudo cargar la lista de usuarios. Intenta nuevamente.")
+    : ""
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all")
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all")
@@ -1053,29 +1049,6 @@ function ClientManagement({ canManage, canAssignRoles }: { canManage: boolean; c
   const [operationResult, setOperationResult] = useState<{ tone: "success" | "error"; message: string } | null>(null)
   const [focusReturnTarget, setFocusReturnTarget] = useState<HTMLElement | null>(null)
 
-  useEffect(() => {
-    if (!session) return
-    let active = true
-    setLoading(true)
-    setClientsLoadError("")
-    getClientsApi(session.token)
-      .then((c) => {
-        if (!active) return
-        setClients(c)
-        setLoading(false)
-      })
-      .catch((err) => {
-        console.error("Error cargando clientes:", err)
-        if (!active) return
-        setClientsLoadError(
-          err instanceof Error ? err.message : "No se pudo cargar la lista de usuarios. Intenta nuevamente.",
-        )
-        setLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [session, clientsReloadCount])
 
   const filtered = useMemo(() => {
     const result = clients.filter((c) => {
@@ -1160,7 +1133,7 @@ function ClientManagement({ canManage, canAssignRoles }: { canManage: boolean; c
         email: payload.email,
         role: payload.role,
       })
-      setClients((prev) => prev.map((client) => (client.id === optimisticId ? created : client)))
+      setClients((prev) => replaceById(prev, created, optimisticId))
       setOperationResult({ tone: "success", message: `Se creó correctamente el usuario ${created.name}.` })
     } catch (err) {
       setClients((prev) => prev.filter((client) => client.id !== optimisticId))
@@ -1175,13 +1148,13 @@ function ClientManagement({ canManage, canAssignRoles }: { canManage: boolean; c
     if (!session || !selectedClient) return
     const previous = selectedClient
     const optimistic: Client = { ...previous, ...payload }
-    setClients((prev) => prev.map((client) => (client.id === previous.id ? optimistic : client)))
+    setClients((prev) => replaceById(prev, optimistic, previous.id))
     try {
       const updated = await updateClientApi(session.token, previous.id, payload)
-      setClients((prev) => prev.map((client) => (client.id === previous.id ? updated : client)))
+      setClients((prev) => replaceById(prev, updated, previous.id))
       setOperationResult({ tone: "success", message: `Se actualizaron correctamente los datos de ${updated.name}.` })
     } catch (err) {
-      setClients((prev) => prev.map((client) => (client.id === previous.id ? previous : client)))
+      setClients((prev) => replaceById(prev, previous))
       console.error("Error actualizando cliente:", err)
       const message = "No se pudieron guardar los cambios. Verifica los datos y vuelve a intentarlo."
       setOperationResult({ tone: "error", message })
@@ -1226,22 +1199,23 @@ function ClientManagement({ canManage, canAssignRoles }: { canManage: boolean; c
     if (!session || !statusTarget || statusLoading) return
     const target = statusTarget
     const nextStatus: ClientStatus = target.status === "active" ? "inactive" : "active"
+    const verbs = nextStatus === "inactive" ? { action: "bloquear", done: "bloqueó" } : { action: "desbloquear", done: "desbloqueó" }
     setStatusLoading(true)
     setStatusError(null)
     try {
       const updated = await updateClientStatusApi(session.token, target.id, nextStatus)
-      setClients((current) => current.map((client) => (client.id === target.id ? updated : client)))
+      setClients((current) => replaceById(current, updated, target.id))
       setDetailsClient((current) => current?.id === target.id ? updated : current)
       setOperationResult({
         tone: "success",
-        message: `Se ${nextStatus === "inactive" ? "bloqueó" : "desbloqueó"} correctamente el usuario ${updated.name}.`,
+        message: `Se ${verbs.done} correctamente el usuario ${updated.name}.`,
       })
       setStatusTarget(null)
     } catch (err) {
       console.error("Error cambiando estado del usuario:", err)
       const message = err instanceof Error
-        ? `No se pudo ${nextStatus === "inactive" ? "bloquear" : "desbloquear"} al usuario: ${err.message}`
-        : `No se pudo ${nextStatus === "inactive" ? "bloquear" : "desbloquear"} al usuario. Intenta nuevamente.`
+        ? `No se pudo ${verbs.action} al usuario: ${err.message}`
+        : `No se pudo ${verbs.action} al usuario. Intenta nuevamente.`
       setStatusError(message)
       setOperationResult({ tone: "error", message })
     } finally {
@@ -1283,7 +1257,7 @@ function ClientManagement({ canManage, canAssignRoles }: { canManage: boolean; c
           <p>{clientsLoadError}</p>
           <button
             type="button"
-            onClick={() => setClientsReloadCount((count) => count + 1)}
+            onClick={() => setClientsReloadCount(increment)}
             className="self-start rounded-lg border border-brand-negative/30 px-3 py-1.5 text-xs font-semibold hover:bg-brand-negative/10 sm:self-auto"
           >
             Reintentar
@@ -1298,7 +1272,7 @@ function ClientManagement({ canManage, canAssignRoles }: { canManage: boolean; c
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={inputValue(setSearch)}
               placeholder="Buscar cliente..."
               className="input-base pl-9"
               aria-label="Buscar cliente"
@@ -1384,10 +1358,7 @@ function ClientManagement({ canManage, canAssignRoles }: { canManage: boolean; c
                       <RoleBadge role={c.role} />
                     </td>
                     <td className="px-4 py-3">
-                      <StatusBadge
-                        label={c.status === "active" ? "Activo" : "Inactivo"}
-                        tone={c.status === "active" ? "positive" : "negative"}
-                      />
+                      <StatusBadge active={c.status === "active"} labels={CLIENT_STATUS_LABELS} />
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-2">
@@ -1512,22 +1483,18 @@ const PERMISSION_LABELS: Record<string, string> = {
 const roleLabel = (name: string) => ROLE_LABELS[name] ?? name
 
 /** Traduce los codigos de error del backend; los mensajes del servidor nunca incluyen los datos enviados. */
+const SUBADMIN_ERROR_MESSAGES: Record<string, string> = {
+  EMAIL_IN_USE: "Ese correo electrónico ya está registrado.",
+  PRIVILEGE_ESCALATION: "No puedes asignar ni modificar privilegios que tu cuenta no posee.",
+  SELF_PRIVILEGE_CHANGE: "No puedes modificar tus propios privilegios.",
+  ROLE_NOT_FOUND: "El rol seleccionado ya no está disponible.",
+  UNKNOWN_FIELDS: "La solicitud incluye campos no permitidos.",
+}
+
 function describeSubadminError(err: unknown, action: string): string {
-  const body = typeof err === "object" && err !== null && "body" in err ? (err as { body?: { error?: string } }).body : undefined
-  switch (body?.error) {
-    case "EMAIL_IN_USE":
-      return "Ese correo electrónico ya está registrado."
-    case "PRIVILEGE_ESCALATION":
-      return "No puedes asignar ni modificar privilegios que tu cuenta no posee."
-    case "SELF_PRIVILEGE_CHANGE":
-      return "No puedes modificar tus propios privilegios."
-    case "ROLE_NOT_FOUND":
-      return "El rol seleccionado ya no está disponible."
-    case "UNKNOWN_FIELDS":
-      return "La solicitud incluye campos no permitidos."
-  }
-  const statusCode = typeof err === "object" && err !== null && "statusCode" in err ? (err as { statusCode?: number }).statusCode : undefined
-  if (statusCode === 403) return "No tienes permisos para realizar esta acción."
+  const known = SUBADMIN_ERROR_MESSAGES[getErrorCode(err) ?? ""]
+  if (known) return known
+  if (getErrorField<number>(err, "statusCode") === 403) return "No tienes permisos para realizar esta acción."
   return err instanceof Error ? `No se pudo ${action}: ${err.message}` : `No se pudo ${action}. Inténtalo nuevamente.`
 }
 
@@ -1552,11 +1519,17 @@ function SubadminLoadError({ hasSession, onRetry }: { hasSession: boolean; onRet
 
 function SubadminManagement({ access }: { access: AdminAccess }) {
   const { session } = useAuth()
-  const [roles, setRoles] = useState<AssignableRole[]>([])
-  const [subadmins, setSubadmins] = useState<SubadminView[]>([])
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
+  const subadminData = useAsyncData(
+    session ? () => Promise.all([getAssignableRolesApi(session.token), getSubadminsApi(session.token)]) : null,
+    [session, retryCount],
+    "Error cargando subadministradores:",
+  )
+  const [roles, subadmins]: [AssignableRole[], SubadminView[]] = subadminData.data ?? [[], []]
+  const loading = subadminData.loading
+  const loadError = !session || Boolean(subadminData.error)
+  const setSubadmins = (update: (current: SubadminView[]) => SubadminView[]) =>
+    subadminData.setData((current) => [current?.[0] ?? [], update(current?.[1] ?? [])])
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -1568,36 +1541,6 @@ function SubadminManagement({ access }: { access: AdminAccess }) {
   const [changingId, setChangingId] = useState<string | null>(null)
   const [rowError, setRowError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let active = true
-    if (!session) {
-      setLoadError(true)
-      setLoading(false)
-      return () => {
-        active = false
-      }
-    }
-
-    setLoading(true)
-    setLoadError(false)
-    Promise.all([getAssignableRolesApi(session.token), getSubadminsApi(session.token)])
-      .then(([assignable, list]) => {
-        if (!active) return
-        setRoles(assignable)
-        setSubadmins(list)
-      })
-      .catch((error) => {
-        console.error("Error cargando subadministradores:", error instanceof Error ? error.name : "error")
-        if (active) setLoadError(true)
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [session, retryCount])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -1605,8 +1548,8 @@ function SubadminManagement({ access }: { access: AdminAccess }) {
     const errors: typeof fieldErrors = {}
     const cleanName = name.trim()
     const cleanEmail = email.trim()
-    if (!cleanName) errors.name = "Ingresa el nombre completo."
-    else if (cleanName.length < 2) errors.name = "El nombre debe tener al menos 2 caracteres."
+    const nameError = validateClientName(cleanName)
+    if (nameError) errors.name = nameError
     if (!cleanEmail) errors.email = "Ingresa el correo electrónico."
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       errors.email = "Escribe un correo válido, por ejemplo nombre@dominio.com."
@@ -1638,7 +1581,7 @@ function SubadminManagement({ access }: { access: AdminAccess }) {
       setFieldErrors({})
       setNotice("Subadministrador creado. Comparte la contraseña inicial por un canal seguro.")
     } catch (err) {
-      console.error("Error creando subadministrador:", err instanceof Error ? err.name : "error")
+      console.error("Error creando subadministrador:", errorName(err))
       setFormError(describeSubadminError(err, "crear el subadministrador"))
     } finally {
       setSaving(false)
@@ -1651,9 +1594,9 @@ function SubadminManagement({ access }: { access: AdminAccess }) {
     setRowError(null)
     try {
       const updated = await changeSubadminRolesApi(session.token, target.id, [nextRole])
-      setSubadmins((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+      setSubadmins((current) => replaceById(current, updated))
     } catch (err) {
-      console.error("Error cambiando roles:", err instanceof Error ? err.name : "error")
+      console.error("Error cambiando roles:", errorName(err))
       setRowError(describeSubadminError(err, "cambiar el rol"))
     } finally {
       setChangingId(null)
@@ -1670,7 +1613,7 @@ function SubadminManagement({ access }: { access: AdminAccess }) {
   }
 
   if (loadError) {
-    return <SubadminLoadError hasSession={Boolean(session)} onRetry={() => setRetryCount((count) => count + 1)} />
+    return <SubadminLoadError hasSession={Boolean(session)} onRetry={() => setRetryCount(increment)} />
   }
 
   const ownPermissions = new Set(access.permissions)
@@ -1707,9 +1650,9 @@ function SubadminManagement({ access }: { access: AdminAccess }) {
               autoComplete="off"
               maxLength={100}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={inputValue(setName)}
               aria-invalid={Boolean(fieldErrors.name)}
-              aria-describedby={fieldErrors.name ? "subadmin-name-error" : undefined}
+              aria-describedby={describedBy(fieldErrors.name, "subadmin-name-error")}
               className="input-base mt-1"
               placeholder="Nombre y apellido"
             />
@@ -1726,9 +1669,9 @@ function SubadminManagement({ access }: { access: AdminAccess }) {
               autoComplete="off"
               maxLength={255}
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={inputValue(setEmail)}
               aria-invalid={Boolean(fieldErrors.email)}
-              aria-describedby={fieldErrors.email ? "subadmin-email-error" : undefined}
+              aria-describedby={describedBy(fieldErrors.email, "subadmin-email-error")}
               className="input-base mt-1"
               placeholder="usuario@peya.com"
             />
@@ -1745,7 +1688,7 @@ function SubadminManagement({ access }: { access: AdminAccess }) {
               autoComplete="new-password"
               maxLength={64}
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={inputValue(setPassword)}
               aria-invalid={Boolean(fieldErrors.password)}
               aria-describedby="subadmin-password-help"
               className="input-base mt-1"
@@ -1813,8 +1756,12 @@ function SubadminManagement({ access }: { access: AdminAccess }) {
 
         <div className="mt-5 flex justify-end">
           <button type="submit" disabled={saving || roles.length === 0} className="btn-primary inline-flex items-center gap-2 disabled:opacity-70">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <UserPlus className="h-4 w-4" aria-hidden="true" />}
-            {saving ? "Registrando…" : "Registrar subadministrador"}
+            <BusyLabel
+              busy={saving}
+              busyLabel="Registrando…"
+              label="Registrar subadministrador"
+              icon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
+            />
           </button>
         </div>
       </form>
@@ -1901,39 +1848,17 @@ function resolveActiveTab(tab: AdminTab | null, tabs: { key: AdminTab }[]): Admi
 export function AdminModule() {
   const { session } = useAuth()
   const [tab, setTab] = useState<AdminTab | null>(null)
-  const [access, setAccess] = useState<AdminAccess | null>(null)
-  const [accessLoading, setAccessLoading] = useState(true)
-  const [accessError, setAccessError] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
+  const accessState = useAsyncData(
+    session ? () => getAdminAccessApi(session.token) : null,
+    [session, retryCount],
+    "Error verificando permisos administrativos:",
+  )
+  const access = accessState.data ?? null
+  const accessLoading = accessState.loading
+  const accessError = !session || Boolean(accessState.error)
 
   // Los permisos vienen del servidor (fuente de verdad); la interfaz solo ofrece lo que el servidor aceptaria.
-  useEffect(() => {
-    let active = true
-    if (!session) {
-      setAccess(null)
-      setAccessError(true)
-      setAccessLoading(false)
-      return () => {
-        active = false
-      }
-    }
-    setAccessLoading(true)
-    setAccessError(false)
-    getAdminAccessApi(session.token)
-      .then((data) => {
-        if (active) setAccess(data)
-      })
-      .catch((error) => {
-        console.error("Error verificando permisos administrativos:", error instanceof Error ? error.name : "error")
-        if (active) setAccessError(true)
-      })
-      .finally(() => {
-        if (active) setAccessLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [session, retryCount])
 
   if (accessLoading) {
     return (
@@ -1951,7 +1876,7 @@ export function AdminModule() {
         {session ? (
           <button
             type="button"
-            onClick={() => setRetryCount((count) => count + 1)}
+            onClick={() => setRetryCount(increment)}
             className="mt-4 rounded-lg border border-white/10 px-3 py-2 text-sm font-semibold text-brand-text hover:bg-white/5"
           >
             Reintentar

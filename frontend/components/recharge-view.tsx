@@ -1,10 +1,12 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { AlertCircle, CheckCircle2, RefreshCw, Wallet } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { getAccountDetailApi, getAccountsApi, rechargeAccountApi, type RechargeResult } from "@/lib/api-client"
 import type { Account } from "@/lib/mock-api"
+import { errorName, describedBy, increment, apiErrorMessage } from "@/lib/utils"
+import { useAsyncData } from "@/lib/use-async-data"
 
 type AccountWithCci = Account & { fullCci: string }
 
@@ -40,11 +42,6 @@ function validateRecharge(cci: string, matchingAccount: AccountWithCci | null, r
   return validateRechargeAmount(rawAmount)
 }
 
-function describeRechargeError(err: unknown): string {
-  if (err instanceof Error && err.message) return err.message
-  return "No pudimos completar la recarga. Inténtalo nuevamente."
-}
-
 async function loadActiveAccountsWithCci(token: string): Promise<AccountWithCci[]> {
   const userAccounts = await getAccountsApi(token)
   const activeAccounts = userAccounts.filter((account) => account.status === "active")
@@ -61,40 +58,17 @@ async function loadActiveAccountsWithCci(token: string): Promise<AccountWithCci[
 }
 
 function useRechargeAccounts(token: string | undefined, retryCount: number) {
-  const [accounts, setAccounts] = useState<AccountWithCci[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const state = useAsyncData(
+    token ? () => loadActiveAccountsWithCci(token) : null,
+    [token, retryCount],
+    "Error cargando cuentas para recarga:",
+  )
+  return { accounts: state.data ?? [], loading: state.loading, error: describeAccountsLoadError(token, state.error) }
+}
 
-  useEffect(() => {
-    let active = true
-    const whenActive = (fn: () => void) => {
-      if (active) fn()
-    }
-    if (!token) {
-      setAccounts([])
-      setError("Inicia sesión para consultar tus cuentas.")
-      setLoading(false)
-      return () => {
-        active = false
-      }
-    }
-
-    setLoading(true)
-    setError(null)
-    loadActiveAccountsWithCci(token)
-      .then((accountsWithCci) => whenActive(() => setAccounts(accountsWithCci)))
-      .catch((loadError) => {
-        console.error("Error cargando cuentas para recarga:", loadError)
-        whenActive(() => setError("No pudimos cargar tus cuentas. Revisa tu conexión e inténtalo nuevamente."))
-      })
-      .finally(() => whenActive(() => setLoading(false)))
-
-    return () => {
-      active = false
-    }
-  }, [token, retryCount])
-
-  return { accounts, loading, error }
+function describeAccountsLoadError(token: string | undefined, error: unknown): string | null {
+  if (!token) return "Inicia sesión para consultar tus cuentas."
+  return error ? "No pudimos cargar tus cuentas. Revisa tu conexión e inténtalo nuevamente." : null
 }
 
 function RechargeResultCard({ account, amount, result }: { account: AccountWithCci; amount: number; result: RechargeResult }) {
@@ -187,8 +161,8 @@ export function RechargeView() {
       setResult(recharge)
       setAmount("")
     } catch (err) {
-      console.error("Error al recargar la cuenta:", err instanceof Error ? err.name : "error")
-      setFormError(describeRechargeError(err))
+      console.error("Error al recargar la cuenta:", errorName(err))
+      setFormError(apiErrorMessage(err, "No pudimos completar la recarga. Inténtalo nuevamente."))
     } finally {
       setSubmitting(false)
     }
@@ -254,7 +228,7 @@ export function RechargeView() {
                 }}
                 placeholder="0.00"
                 aria-invalid={Boolean(formError)}
-                aria-describedby={formError ? "recharge-form-error" : undefined}
+                aria-describedby={describedBy(formError, "recharge-form-error")}
                 className="input-base rounded-l-none"
               />
             </div>
@@ -291,7 +265,7 @@ export function RechargeView() {
           {session ? (
             <button
               type="button"
-              onClick={() => setRetryCount((count) => count + 1)}
+              onClick={() => setRetryCount(increment)}
               className="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm font-semibold text-brand-text hover:bg-white/5"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />

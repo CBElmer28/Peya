@@ -31,7 +31,7 @@ export class StrictBodyGuard implements CanActivate {
     if (!rules) return true;
 
     const body = context.switchToHttp().getRequest().body;
-    if (body === undefined || body === null) return true; // lo valida el DTO (campos obligatorios)
+    if (body == null) return true; // lo valida el DTO (campos obligatorios)
     if (typeof body !== 'object' || Array.isArray(body)) {
       throw businessError(400, 'INVALID_BODY', 'El cuerpo de la solicitud debe ser un objeto JSON.');
     }

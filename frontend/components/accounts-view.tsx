@@ -10,24 +10,21 @@ import {
   CreditCard,
   Wallet,
   PiggyBank,
-  TrendingUp,
-  TrendingDown,
   ChevronRight,
   ShieldCheck,
   CheckCircle2,
   AlertCircle,
-  Loader2,
   Sparkles,
-  ExternalLink,
-  Layers,
   LayoutGrid,
   List,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, maskCci, apiErrorMessage } from "@/lib/utils"
 import { useAuth } from "@/components/auth-provider"
+import { useAsyncData } from "@/lib/use-async-data"
 import { createAccountApi, getAccountsApi, getAccountDetailApi } from "@/lib/api-client"
 import { AccountDetailModal } from "@/components/account-detail-modal"
 import type { Account } from "@/lib/mock-api"
+import { BusyLabel } from "@/components/busy-label"
 
 type NewAccountType = "savings" | "checking" | "usd"
 
@@ -71,18 +68,14 @@ const ACCOUNT_OPTIONS: AccountOption[] = [
   },
 ]
 
-function maskCci(rawCci: string): string {
-  if (!rawCci) return "191-****-00"
-  const parts = rawCci.split("-")
-  if (parts.length === 3) {
-    return `${parts[0]}-****-${parts[2]}`
-  }
-  return `****${rawCci.slice(-4)}`
-}
-
 /**
  * Modal completo para apertura de nueva cuenta (HU05)
  */
+function AccountTypeIcon({ type }: { type: string }) {
+  const Icon = ACCOUNT_TYPE_ICONS[type] ?? CreditCard
+  return <Icon className="h-5 w-5" />
+}
+
 function CreateAccountModal({
   open,
   onClose,
@@ -134,7 +127,7 @@ function CreateAccountModal({
       onSuccess(created)
     } catch (err: any) {
       console.error("Error al abrir cuenta:", err)
-      const msg = err?.message || err?.body?.message || "No se pudo procesar la apertura de la cuenta. Intenta nuevamente."
+      const msg = apiErrorMessage(err, "No se pudo procesar la apertura de la cuenta. Intenta nuevamente.")
       setError(msg)
     } finally {
       setLoading(false)
@@ -184,13 +177,7 @@ function CreateAccountModal({
                             isSelected ? "bg-brand-accent text-brand-bg font-bold" : "bg-white/10 text-brand-muted",
                           )}
                         >
-                          {opt.value === "savings" ? (
-                            <PiggyBank className="h-5 w-5" />
-                          ) : opt.value === "checking" ? (
-                            <Wallet className="h-5 w-5" />
-                          ) : (
-                            <CreditCard className="h-5 w-5" />
-                          )}
+                          <AccountTypeIcon type={opt.value} />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
@@ -287,8 +274,7 @@ function CreateAccountModal({
                 disabled={loading}
                 className="btn-primary flex items-center gap-2 disabled:opacity-70"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                {loading ? "Creando cuenta..." : "Confirmar apertura"}
+                <BusyLabel busy={loading} busyLabel="Creando cuenta..." label="Confirmar apertura" icon={<ShieldCheck className="h-4 w-4" />} />
               </button>
             </div>
           </div>
@@ -338,62 +324,49 @@ function CreateAccountModal({
 
 
 /**
+ * Consulta el CCI completo cuando el listado solo trae el enmascarado.
+ * Devuelve undefined si no hace falta, no hay sesion o la consulta falla (se usa el dato local).
+ */
+async function fetchUnmaskedCci(acc: Account, token: string | undefined): Promise<string | undefined> {
+  if (!token || (acc.fullCci && !acc.cci.includes("*"))) return undefined
+  try {
+    const { account } = await getAccountDetailApi(token, acc.id)
+    return account?.fullCci || (account?.cci?.includes("*") ? undefined : account?.cci)
+  } catch {
+    return undefined
+  }
+}
+
+const ACCOUNT_TYPE_ICONS: Record<string, typeof CreditCard> = { savings: PiggyBank, checking: Wallet }
+
+/**
  * Vista Principal de Cuentas (HU06 + Integración HU05 y HU07)
  */
 export function AccountsView() {
   const { session } = useAuth()
-  const [accounts, setAccounts] = useState<Account[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const accountsState = useAsyncData(
+    session ? () => getAccountsApi(session.token) : null,
+    [session],
+    "Error cargando cuentas:",
+  )
+  const accounts: Account[] = accountsState.data ?? []
+  const { loading, setData: setAccounts } = accountsState
+  const error = accountsState.error ? "No se pudieron cargar las cuentas bancarias." : null
+  const hasAccounts = accounts.length > 0
+  const showAccounts = !loading && hasAccounts
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards")
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [selectedAccountForDetail, setSelectedAccountForDetail] = useState<Account | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [revealedCcis, setRevealedCcis] = useState<Record<string, string>>({})
 
-  useEffect(() => {
-    if (!session) return
-    let active = true
-    setLoading(true)
-    setError(null)
-
-    getAccountsApi(session.token)
-      .then((items) => {
-        if (!active) return
-        setAccounts(items)
-        setLoading(false)
-      })
-      .catch((err) => {
-        console.error("Error cargando cuentas:", err)
-        if (!active) return
-        setError("No se pudieron cargar las cuentas bancarias.")
-        setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [session])
-
   function handleAccountCreated(newAcc: Account) {
-    setAccounts((prev) => [newAcc, ...prev])
+    setAccounts((prev) => [newAcc, ...(prev ?? [])])
   }
 
   async function handleCopy(acc: Account, e: React.MouseEvent) {
     e.stopPropagation()
-    let textToCopy = acc.fullCci || acc.cci
-    if ((!acc.fullCci || acc.cci.includes("*")) && session) {
-      try {
-        const detail = await getAccountDetailApi(session.token, acc.id)
-        if (detail?.account?.fullCci) {
-          textToCopy = detail.account.fullCci
-        } else if (detail?.account?.cci && !detail.account.cci.includes("*")) {
-          textToCopy = detail.account.cci
-        }
-      } catch {
-        // Mantener fallback si no hay conexión
-      }
-    }
+    const textToCopy = (await fetchUnmaskedCci(acc, session?.token)) || acc.fullCci || acc.cci
     await navigator.clipboard.writeText(textToCopy)
     setCopiedId(acc.id)
     setTimeout(() => setCopiedId(null), 2000)
@@ -409,19 +382,7 @@ export function AccountsView() {
       })
       return
     }
-    let full = acc.fullCci
-    if ((!full || acc.cci.includes("*")) && session) {
-      try {
-        const detail = await getAccountDetailApi(session.token, acc.id)
-        if (detail?.account?.fullCci) {
-          full = detail.account.fullCci
-        } else if (detail?.account?.cci && !detail.account.cci.includes("*")) {
-          full = detail.account.cci
-        }
-      } catch {
-        // Mantener fallback
-      }
-    }
+    const full = (await fetchUnmaskedCci(acc, session?.token)) || acc.fullCci
     if (full) {
       setRevealedCcis((prev) => ({ ...prev, [acc.id]: full }))
     }
@@ -497,7 +458,7 @@ export function AccountsView() {
       )}
 
       {/* Estado vacío cuando no hay cuentas */}
-      {!loading && accounts.length === 0 && (
+      {!loading && !hasAccounts && (
         <div className="rounded-3xl border border-dashed border-white/15 bg-brand-surface/40 p-12 text-center">
           <Wallet className="mx-auto h-12 w-12 text-brand-muted/40" />
           <h3 className="mt-3 text-lg font-bold text-brand-text">No tienes cuentas bancarias activas</h3>
@@ -516,10 +477,9 @@ export function AccountsView() {
       )}
 
       {/* Vista de TARJETAS (Dashboard HU06) */}
-      {!loading && accounts.length > 0 && viewMode === "cards" && (
+      {showAccounts && viewMode === "cards" && (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {accounts.map((account) => {
-            const isUsd = account.currency === "USD" || account.type === "usd"
             const masked = maskCci(account.cci)
 
             return (
@@ -612,7 +572,7 @@ export function AccountsView() {
       )}
 
       {/* Vista de TABLA Alternativa */}
-      {!loading && accounts.length > 0 && viewMode === "table" && (
+      {showAccounts && viewMode === "table" && (
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-brand-surface">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">

@@ -82,7 +82,7 @@ export class AuthService {
     const record = this.failedAttempts.get(cleanEmail);
     const now = Date.now();
 
-    if (record && record.lockedUntil && record.lockedUntil > now) {
+    if (record?.lockedUntil && record.lockedUntil > now) {
       const remainingSeconds = Math.ceil((record.lockedUntil - now) / 1000);
       throw new HttpException(
         {
@@ -96,7 +96,7 @@ export class AuthService {
 
     // 2. Búsqueda de usuario
     const user = await this.usersService.findByEmail(cleanEmail);
-    if (user && user.status !== 'active') {
+    if (user?.status === 'inactive') {
       throw new UnauthorizedException({
         statusCode: 401,
         message: 'Tu cuenta se encuentra inactiva o bloqueada por seguridad. Contacta al soporte de BankHub.',
@@ -209,7 +209,7 @@ export class AuthService {
       where: { token_hash: this.hashToken(token) },
       select: { estado_sesion: true, fecha_expiracion: true },
     });
-    return !!s && s.estado_sesion === 'ACTIVA' && s.fecha_expiracion > new Date();
+    return s?.estado_sesion === 'ACTIVA' && s.fecha_expiracion > new Date();
   }
 
   private async sendPasswordResetEmail(email: string, otpCode: string): Promise<void> {
@@ -327,7 +327,7 @@ export class AuthService {
 
     // 2. Buscar usuario
     const user = await this.usersService.findByEmail(cleanEmail);
-    if (user && user.status !== 'active') {
+    if (user?.status === 'inactive') {
       throw new UnauthorizedException({
         statusCode: 401,
         message: 'Tu cuenta se encuentra inactiva o bloqueada por seguridad. Contacta al soporte de BankHub.',

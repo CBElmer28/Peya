@@ -1,10 +1,12 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { Landmark, Loader2, ShieldCheck, Lock, Mail } from "lucide-react"
+import { Landmark, ShieldCheck, Lock, Mail } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { RegisterFlow } from "@/components/register-flow"
 import { ForgotPasswordFlow } from "@/components/forgot-password-flow"
+import { inputValue, apiErrorMessage } from "@/lib/utils"
+import { BusyLabel } from "@/components/busy-label"
 
 export function LoginScreen() {
   const { signIn } = useAuth()
@@ -23,7 +25,7 @@ export function LoginScreen() {
     try {
       await signIn(email, password, rememberMe)
     } catch (err: any) {
-      const msg = err?.message || err?.body?.message || "Acceso denegado (401): correo o contraseña incorrectos."
+      const msg = apiErrorMessage(err, "Acceso denegado (401): correo o contraseña incorrectos.")
       setError(msg)
     } finally {
       setLoading(false)
@@ -63,7 +65,7 @@ export function LoginScreen() {
                   autoComplete="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={inputValue(setEmail)}
                   placeholder="demo@peya.com"
                   className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                 />
@@ -91,7 +93,7 @@ export function LoginScreen() {
                   autoComplete="current-password"
                   required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={inputValue(setPassword)}
                   placeholder="••••••"
                   className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                 />
@@ -119,8 +121,7 @@ export function LoginScreen() {
               disabled={loading}
               className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-brand-accent px-4 py-3 text-sm font-bold text-brand-bg transition-colors duration-150 hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              {loading ? "Verificando credenciales..." : "Ingresar"}
+              <BusyLabel busy={loading} busyLabel="Verificando credenciales..." label="Ingresar" />
             </button>
 
             <p className="text-sm text-slate-600">

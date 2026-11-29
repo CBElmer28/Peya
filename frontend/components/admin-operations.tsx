@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { ChevronLeft, ChevronRight, RefreshCw, Search, X } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, errorName, increment, apiErrorMessage, previousPage, nextPage } from "@/lib/utils"
 import { useAuth } from "@/components/auth-provider"
 import {
   getOperationsApi,
@@ -32,11 +32,18 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" }).format(date)
 }
 
+/** Monto opcional del filtro: null si esta vacio, NaN si no es un numero valido mayor o igual a cero. */
+function parseOptionalAmount(raw: string): number | null {
+  if (raw === "") return null
+  const value = Number(raw)
+  return Number.isFinite(value) && value >= 0 ? value : Number.NaN
+}
+
 function validateForm(form: FormState): string | null {
   if (form.from && form.to && form.from > form.to) return "La fecha inicial no puede ser mayor que la final."
-  const min = form.minAmount === "" ? null : Number(form.minAmount)
-  const max = form.maxAmount === "" ? null : Number(form.maxAmount)
-  if ((min !== null && (!Number.isFinite(min) || min < 0)) || (max !== null && (!Number.isFinite(max) || max < 0))) {
+  const min = parseOptionalAmount(form.minAmount)
+  const max = parseOptionalAmount(form.maxAmount)
+  if (Number.isNaN(min) || Number.isNaN(max)) {
     return "Los montos deben ser números mayores o iguales a cero."
   }
   if (min !== null && max !== null && min > max) return "El monto mínimo no puede ser mayor que el máximo."
@@ -66,8 +73,8 @@ export function AdminOperations() {
     try {
       setData(await getOperationsApi(session.token, { ...applied, page, pageSize: PAGE_SIZE }))
     } catch (err) {
-      console.error("Error consultando operaciones:", err instanceof Error ? err.name : "error")
-      setError(err instanceof Error && err.message ? err.message : "No pudimos cargar las operaciones.")
+      console.error("Error consultando operaciones:", errorName(err))
+      setError(apiErrorMessage(err, "No pudimos cargar las operaciones."))
     } finally {
       setLoading(false)
     }
@@ -228,7 +235,7 @@ export function AdminOperations() {
             <p className="text-sm font-semibold text-brand-text">{error}</p>
             <button
               type="button"
-              onClick={() => setRetryCount((c) => c + 1)}
+              onClick={() => setRetryCount(increment)}
               className="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm font-semibold text-brand-text hover:bg-white/5"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -297,7 +304,7 @@ export function AdminOperations() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                onClick={() => setPage(previousPage)}
                 disabled={page <= 1 || loading}
                 aria-label="Página anterior"
                 className="rounded-lg border border-white/10 p-1.5 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40"
@@ -306,7 +313,7 @@ export function AdminOperations() {
               </button>
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                onClick={() => setPage(nextPage(totalPages))}
                 disabled={page >= totalPages || loading}
                 aria-label="Página siguiente"
                 className="rounded-lg border border-white/10 p-1.5 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40"

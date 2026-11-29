@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/components/auth-provider"
 import { getMovementsApi } from "@/lib/api-client"
+import { useAsyncData } from "@/lib/use-async-data"
 import type { Movement } from "@/lib/mock-api"
 
 const CATEGORY_STYLES: Record<string, string> = {
@@ -17,27 +17,12 @@ const CATEGORY_STYLES: Record<string, string> = {
 
 export function RecentMovements() {
   const { session } = useAuth()
-  const [movements, setMovements] = useState<Movement[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!session) return
-    let active = true
-    getMovementsApi(session.token)
-      .then((data) => {
-        if (!active) return
-        setMovements(data)
-        setLoading(false)
-      })
-      .catch((err) => {
-        console.error("Error cargando movimientos:", err)
-        if (!active) return
-        setLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [session])
+  const { data, loading } = useAsyncData(
+    session ? () => getMovementsApi(session.token) : null,
+    [session],
+    "Error cargando movimientos:",
+  )
+  const movements: Movement[] = data ?? []
 
   return (
     <section
