@@ -1,4 +1,5 @@
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { isUuid, assertUuid } from '../common/uuid';
 import { Prisma } from '@prisma/client';
 import { RegisterDto, CreateUserDto, UpdateUserDto } from './dto/register.dto';
 import { QueryUsersDto } from './dto/query-users.dto';
@@ -12,6 +13,7 @@ import { PrismaService, Tx } from '../prisma/prisma.service';
 import { ProfileResponseDto } from './dto/profile-response.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { businessError } from '../common/business-error';
+import { countPages, parsePagination } from '../common/pagination';
 
 export interface User {
   id: string;
@@ -32,7 +34,6 @@ export interface User {
 
 type ClienteRow = Prisma.clienteGetPayload<object>;
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function toUser(c: ClienteRow): User {
   return {
@@ -85,6 +86,44 @@ function buildClientUpdateData(dto: UpdateUserDto): Prisma.clienteUpdateInput {
   if (dto.status) data.estado = dto.status === 'active' ? 'ACTIVO' : 'INACTIVO';
   return data;
 }
+
+type BlockChange = {
+  estado: 'ACTIVO' | 'INACTIVO';
+  status: 'active' | 'inactive';
+  data: Prisma.clienteUpdateInput;
+  action: string;
+  defaultReason: string;
+  selfMessage: string;
+  alreadyCode: string;
+  alreadyMessage: string;
+  successMessage: string;
+};
+
+const BLOCK_CHANGES: Record<'block' | 'unblock', BlockChange> = {
+  block: {
+    estado: 'INACTIVO',
+    status: 'inactive',
+    data: { estado: 'INACTIVO' },
+    action: 'CLIENTE_BLOQUEAR',
+    defaultReason: 'Bloqueo administrativo',
+    selfMessage: 'No puedes bloquear tu propia cuenta.',
+    alreadyCode: 'USER_ALREADY_BLOCKED',
+    alreadyMessage: 'El usuario ya se encuentra bloqueado.',
+    successMessage: 'Usuario bloqueado exitosamente y sesiones revocadas.',
+  },
+  unblock: {
+    estado: 'ACTIVO',
+    status: 'active',
+    // Desbloquear tambien reinicia los contadores de intentos fallidos.
+    data: { estado: 'ACTIVO', intentos_fallidos: 0, bloqueo_hasta: null },
+    action: 'CLIENTE_DESBLOQUEAR',
+    defaultReason: 'Desbloqueo administrativo',
+    selfMessage: 'No puedes modificar tu propia cuenta.',
+    alreadyCode: 'USER_ALREADY_ACTIVE',
+    alreadyMessage: 'El usuario ya se encuentra activo.',
+    successMessage: 'Usuario desbloqueado exitosamente.',
+  },
+};
 
 @Injectable()
 export class UsersService {
@@ -170,7 +209,7 @@ export class UsersService {
   }
 
   async findById(id: string): Promise<User | null> {
-    if (!UUID_RE.test(id)) return null;
+    if (!isUuid(id)) return null;
     const c = await this.prisma.cliente.findUnique({ where: { id } });
     if (c) return toUser(c);
     const a = await this.prisma.admin.findUnique({ where: { id } });
@@ -193,7 +232,7 @@ export class UsersService {
    * persiste nada. expectedUpdatedAt permite detectar que otra sesion modifico el perfil entretanto.
    */
   async updateProfile(userId: string, dto: UpdateProfileDto): Promise<ProfileResponseDto> {
-    if (!UUID_RE.test(userId)) throw new NotFoundException('Perfil no encontrado');
+    assertUuid(userId, 'Perfil no encontrado');
     if (dto.email === undefined) {
       throw businessError(400, 'NO_CHANGES', 'Indica el campo a actualizar (email).');
     }
@@ -270,9 +309,7 @@ export class UsersService {
     pageSize: number;
     totalPages: number;
   }> {
-    const page = Math.max(Number(query.page) || 1, 1);
-    const pageSize = Math.min(Math.max(Number(query.pageSize) || 20, 1), 100);
-    const skip = (page - 1) * pageSize;
+    const { page, pageSize, skip } = parsePagination(query.page, query.pageSize);
 
     const where: Prisma.clienteWhereInput = {};
 
@@ -284,7 +321,7 @@ export class UsersService {
       where.rol = query.role === 'admin' ? 'ADMIN' : 'CLIENTE';
     }
 
-    if (query.q && query.q.trim()) {
+    if (query.q?.trim()) {
       const term = query.q.trim();
       where.OR = [
         { dni: { contains: term, mode: 'insensitive' } },
@@ -322,13 +359,13 @@ export class UsersService {
       total,
       page,
       pageSize,
-      totalPages: Math.ceil(total / pageSize) || 1,
+      totalPages: countPages(total, pageSize),
     };
   }
 
   /** HU17 · SCRUM-71: Detalle de cliente con sus cuentas bancarias asociadas */
   async getClientDetail(id: string) {
-    if (!UUID_RE.test(id)) throw new NotFoundException('Cliente no encontrado');
+    assertUuid(id, 'Cliente no encontrado');
     const c = await this.prisma.cliente.findUnique({
       where: { id },
       include: {
@@ -408,7 +445,7 @@ export class UsersService {
     actor?: AuthUser,
     ip?: string,
   ): Promise<Omit<User, 'passwordHash'>> {
-    if (!UUID_RE.test(id)) throw new NotFoundException('Usuario no encontrado');
+    assertUuid(id, 'Usuario no encontrado');
     return this.prisma.transaction(async (tx) => {
       const rows = await tx.$queryRaw<{ id: string; nombres: string; correo: string; telefono: string | null; rol: string; estado: string }[]>`
         SELECT id::text, nombres, correo, telefono, rol, estado
@@ -465,63 +502,20 @@ export class UsersService {
    * revocación inmediata de sesiones JWT activas en la BD y auditoría administrativa.
    */
   async blockUser(id: string, reason?: string, actor?: AuthUser, ip?: string) {
-    if (!UUID_RE.test(id)) throw new NotFoundException('Usuario no encontrado');
-    if (actor && actor.id.toLowerCase() === id.toLowerCase()) {
-      throw businessError(403, 'SELF_PRIVILEGE_CHANGE', 'No puedes bloquear tu propia cuenta.');
-    }
-
-    return this.prisma.transaction(async (tx) => {
-      const rows = await tx.$queryRaw<{ id: string; estado: string; correo: string }[]>`
-        SELECT id::text, estado, correo FROM cliente WHERE id = ${id}::uuid FOR UPDATE`;
-      if (!rows.length) throw new NotFoundException('Usuario no encontrado');
-
-      const cur = rows[0];
-      if (cur.estado === 'INACTIVO') {
-        throw businessError(409, 'USER_ALREADY_BLOCKED', 'El usuario ya se encuentra bloqueado.');
-      }
-
-      await tx.cliente.update({
-        where: { id },
-        data: { estado: 'INACTIVO', fecha_actualizacion: new Date() },
-      });
-
-      await tx.$executeRaw`
-        UPDATE sesion
-        SET estado_sesion = 'CERRADA', fecha_cierre = NOW()
-        WHERE id_cliente = ${id}::uuid AND estado_sesion = 'ACTIVA'`;
-
-      if (actor) {
-        await this.audit.record(
-          {
-            actorId: actor.id,
-            action: 'CLIENTE_BLOQUEAR',
-            objectType: 'CLIENTE',
-            objectId: id,
-            result: 'EXITO',
-            before: { estado: cur.estado },
-            after: { estado: 'INACTIVO', motivo: reason?.trim() || 'Bloqueo administrativo' },
-            ip,
-          },
-          tx,
-        );
-      }
-
-      return {
-        success: true,
-        message: 'Usuario bloqueado exitosamente y sesiones revocadas.',
-        userId: id,
-        status: 'inactive',
-      };
-    });
+    return this.changeBlockState(id, BLOCK_CHANGES.block, reason, actor, ip);
   }
 
   /**
    * HU19 · SCRUM-85, 87, 88: Desbloqueo de usuarios con reset de contadores de fallo y auditoría.
    */
   async unblockUser(id: string, reason?: string, actor?: AuthUser, ip?: string) {
-    if (!UUID_RE.test(id)) throw new NotFoundException('Usuario no encontrado');
-    if (actor && actor.id.toLowerCase() === id.toLowerCase()) {
-      throw businessError(403, 'SELF_PRIVILEGE_CHANGE', 'No puedes modificar tu propia cuenta.');
+    return this.changeBlockState(id, BLOCK_CHANGES.unblock, reason, actor, ip);
+  }
+
+  private async changeBlockState(id: string, change: BlockChange, reason?: string, actor?: AuthUser, ip?: string) {
+    assertUuid(id, 'Usuario no encontrado');
+    if (actor?.id.toLowerCase() === id.toLowerCase()) {
+      throw businessError(403, 'SELF_PRIVILEGE_CHANGE', change.selfMessage);
     }
 
     return this.prisma.transaction(async (tx) => {
@@ -530,42 +524,37 @@ export class UsersService {
       if (!rows.length) throw new NotFoundException('Usuario no encontrado');
 
       const cur = rows[0];
-      if (cur.estado === 'ACTIVO') {
-        throw businessError(409, 'USER_ALREADY_ACTIVE', 'El usuario ya se encuentra activo.');
+      if (cur.estado === change.estado) {
+        throw businessError(409, change.alreadyCode, change.alreadyMessage);
       }
 
-      await tx.cliente.update({
-        where: { id },
-        data: {
-          estado: 'ACTIVO',
-          intentos_fallidos: 0,
-          bloqueo_hasta: null,
-          fecha_actualizacion: new Date(),
-        },
-      });
+      await tx.cliente.update({ where: { id }, data: { ...change.data, fecha_actualizacion: new Date() } });
+
+      // Al bloquear se revocan de inmediato las sesiones activas del usuario.
+      if (change.estado === 'INACTIVO') {
+        await tx.$executeRaw`
+          UPDATE sesion
+          SET estado_sesion = 'CERRADA', fecha_cierre = NOW()
+          WHERE id_cliente = ${id}::uuid AND estado_sesion = 'ACTIVA'`;
+      }
 
       if (actor) {
         await this.audit.record(
           {
             actorId: actor.id,
-            action: 'CLIENTE_DESBLOQUEAR',
+            action: change.action,
             objectType: 'CLIENTE',
             objectId: id,
             result: 'EXITO',
             before: { estado: cur.estado },
-            after: { estado: 'ACTIVO', motivo: reason?.trim() || 'Desbloqueo administrativo' },
+            after: { estado: change.estado, motivo: reason?.trim() || change.defaultReason },
             ip,
           },
           tx,
         );
       }
 
-      return {
-        success: true,
-        message: 'Usuario desbloqueado exitosamente.',
-        userId: id,
-        status: 'active',
-      };
+      return { success: true, message: change.successMessage, userId: id, status: change.status };
     });
   }
 
@@ -579,7 +568,7 @@ export class UsersService {
   }
 
   async updatePassword(id: string, newPasswordHash: string): Promise<boolean> {
-    if (!UUID_RE.test(id)) throw new NotFoundException('Usuario no encontrado');
+    assertUuid(id, 'Usuario no encontrado');
     try {
       const isAdmin = await this.prisma.admin.findUnique({ where: { id }, select: { id: true } });
       const data = { password_hash: newPasswordHash, fecha_actualizacion: new Date() };
@@ -595,7 +584,7 @@ export class UsersService {
   }
 
   async remove(id: string): Promise<{ success: boolean }> {
-    if (!UUID_RE.test(id)) throw new NotFoundException('Usuario no encontrado');
+    assertUuid(id, 'Usuario no encontrado');
     try {
       await this.prisma.transaction((tx) => tx.cliente.delete({ where: { id } }));
       return { success: true };

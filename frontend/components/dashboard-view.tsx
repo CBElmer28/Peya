@@ -14,6 +14,7 @@ import { RechargeView } from "@/components/recharge-view"
 import { AdminModule } from "@/components/admin-module"
 import { useAuth } from "@/components/auth-provider"
 import { getNotificationsApi } from "@/lib/api-client"
+import { toggle } from "@/lib/utils"
 
 export function DashboardView() {
   const { session } = useAuth()
@@ -82,7 +83,7 @@ export function DashboardView() {
 
   return (
     <div className="min-h-screen bg-brand-bg text-brand-text">
-      <DashboardHeader onMenuClick={() => setSidebarOpen((v) => !v)} activeView={view} onNavigate={handleNavigate} />
+      <DashboardHeader onMenuClick={() => setSidebarOpen(toggle)} activeView={view} onNavigate={handleNavigate} />
       <DashboardSidebar
         open={sidebarOpen}
         activeView={view}

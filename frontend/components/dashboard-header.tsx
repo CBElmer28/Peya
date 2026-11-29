@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { Menu, LogOut, ChevronDown } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import type { DashboardViewKey } from "@/components/dashboard-sidebar"
+import { toggle } from "@/lib/utils"
 
 const VIEW_TITLES: Record<DashboardViewKey, string> = {
   home: "Dashboard",
@@ -104,7 +105,7 @@ export function DashboardHeader({
         <div ref={menuRef} className="relative">
           <button
             type="button"
-            onClick={() => setMenuOpen((value) => !value)}
+            onClick={() => setMenuOpen(toggle)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors duration-150 hover:bg-white/5"

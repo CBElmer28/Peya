@@ -1,11 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { assertUuid } from '../common/uuid';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { businessError } from '../common/business-error';
 import { maskCci } from '../common/masking';
 import { formatMoney } from '../common/money';
 import { MovementsQueryDto, PageQueryDto } from './dto/movements-query.dto';
-import { isUuid, Movement } from './accounts.service';
+import { Movement } from './accounts.service';
 
 export interface MovementItem {
   id: string;
@@ -78,7 +79,7 @@ export class MovementsService {
 
   /** HU07: movimientos de UNA cuenta, previa verificacion de ownership. */
   async listForAccount(clienteId: string, accountId: string, q: PageQueryDto): Promise<Page<MovementItem>> {
-    if (!isUuid(accountId)) throw new NotFoundException('Cuenta no encontrada');
+    assertUuid(accountId, 'Cuenta no encontrada');
     const conds = [Prisma.sql`c.id_cliente = ${clienteId}::uuid`, Prisma.sql`m.id_cuenta = ${accountId}::uuid`];
     return this.runPage(clienteId, conds, q, accountId);
   }

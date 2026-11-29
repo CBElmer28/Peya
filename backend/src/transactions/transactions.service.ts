@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { isUuid, assertUuid } from '../common/uuid';
 import { Prisma } from '@prisma/client';
 import { PrismaService, Tx } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/decorators/current-user.decorator';
@@ -12,7 +13,6 @@ import {
   hashRequest,
   requireIdempotencyKey,
 } from '../common/idempotency';
-import { isUuid } from '../accounts/accounts.service';
 import {
   CreateTransferDto,
   InternalTransferDto,
@@ -139,7 +139,7 @@ export class TransactionsService {
   /** HU10 */
   async thirdPartyTransfer(user: AuthUser, dto: ThirdPartyTransferDto, idempotencyKey?: string): Promise<TransferResult> {
     const key = requireIdempotencyKey(idempotencyKey);
-    if (!isUuid(dto.sourceAccountId)) throw new NotFoundException('Cuenta de origen no encontrada');
+    assertUuid(dto.sourceAccountId, 'Cuenta de origen no encontrada');
     const amount = new Prisma.Decimal(dto.amount.toFixed(2));
     const cci = dto.destinationCci.trim();
     const hash = hashRequest({
@@ -350,7 +350,7 @@ export class TransactionsService {
    * (dueno de la cuenta origen) puede consultarla; ajena o inexistente => 404.
    */
   async receipt(clienteId: string, transferId: string) {
-    if (!isUuid(transferId)) throw new NotFoundException('Constancia no encontrada');
+    assertUuid(transferId, 'Constancia no encontrada');
     const rows = await this.prisma.$queryRaw<
       {
         tipo: string;

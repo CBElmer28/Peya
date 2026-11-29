@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { isUuid } from '../common/uuid';
 import { PrismaService } from '../prisma/prisma.service';
 import { LEGACY_ADMIN_PERMISSIONS } from './permissions';
 
@@ -9,7 +10,6 @@ export interface EffectiveAccess {
   permissions: Set<string>;
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Permisos efectivos = union de los permisos de los roles ACTIVOS del administrador ACTIVO.
@@ -22,7 +22,7 @@ export class PermissionsService {
 
   async effectiveFor(userId: string): Promise<EffectiveAccess> {
     const none: EffectiveAccess = { kind: 'none', roles: [], permissions: new Set() };
-    if (!UUID_RE.test(userId)) return none;
+    if (!isUuid(userId)) return none;
 
     const admin = await this.prisma.$queryRaw<{ estado: string }[]>`
       SELECT estado FROM admin WHERE id = ${userId}::uuid`;

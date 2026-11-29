@@ -5,6 +5,11 @@ import type * as mockApi from "./mock-api"
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"
 
+/** Cabecera Authorization con el token de sesion; vacia si no hay token. */
+function authHeaders(token?: string): Record<string, string> {
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 async function readErrorBody(res: Response): Promise<{ body: any; rawText: string }> {
   let rawText = ""
   try {
@@ -77,42 +82,42 @@ async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise
 export async function getNotificationsApi(token?: string): Promise<mockApi.AppNotification[]> {
   return fetchApi<mockApi.AppNotification[]>("/notifications", {
     method: "GET",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 
 export async function getNotificationApi(id: string, token?: string): Promise<mockApi.AppNotification> {
   return fetchApi<mockApi.AppNotification>(`/notifications/${encodeURIComponent(id)}`, {
     method: "GET",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 
 export async function markNotificationReadApi(id: string, token?: string): Promise<mockApi.AppNotification> {
   return fetchApi<mockApi.AppNotification>(`/notifications/${encodeURIComponent(id)}/read`, {
     method: "PATCH",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 
 export async function markAllNotificationsReadApi(token?: string): Promise<{ updated: number }> {
   return fetchApi<{ updated: number }>("/notifications/read-all", {
     method: "PATCH",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 
 export async function getMovementsApi(token?: string): Promise<mockApi.Movement[]> {
   return fetchApi<mockApi.Movement[]>("/accounts/movements", {
     method: "GET",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 
 export async function getAllMovementsApi(token?: string): Promise<mockApi.Movement[]> {
   return fetchApi<mockApi.Movement[]>("/accounts/movements", {
     method: "GET",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 
@@ -184,7 +189,7 @@ export async function checkEmailApi(email: string) {
 export async function getAccountsApi(token?: string): Promise<mockApi.Account[]> {
   return fetchApi<mockApi.Account[]>("/accounts", {
     method: "GET",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 
@@ -196,7 +201,7 @@ export async function createAccountApi(
   return fetchApi<mockApi.Account>("/accounts", {
     method: "POST",
     headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...authHeaders(token),
       ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     body: JSON.stringify(payload),
@@ -212,7 +217,7 @@ export async function getAccountDetailApi(
     `/accounts/${encodeURIComponent(accountId)}?page=${page}`,
     {
       method: "GET",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: authHeaders(token),
     },
   )
 }
@@ -234,7 +239,7 @@ export async function searchMovementsApi(
 
   return fetchApi<MovementsSearchPage>(`/movements${qs}`, {
     method: "GET",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 
@@ -264,7 +269,7 @@ export type MovementsSearchPage = {
 export async function logoutApi(token?: string) {
   return fetchApi<{ success: boolean; message: string }>("/auth/logout", {
     method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 
@@ -320,20 +325,19 @@ export type SubadminView = {
   createdAt: string
 }
 
-const adminHeaders = (token: string) => ({ Authorization: `Bearer ${token}` })
 
 /** Roles y permisos efectivos del administrador autenticado (el servidor es la fuente de verdad). */
 export async function getAdminAccessApi(token: string): Promise<AdminAccess> {
-  return fetchApi<AdminAccess>("/admin/access", { method: "GET", headers: adminHeaders(token) })
+  return fetchApi<AdminAccess>("/admin/access", { method: "GET", headers: authHeaders(token) })
 }
 
 /** Solo los roles que el administrador puede asignar sin superar sus propios permisos. */
 export async function getAssignableRolesApi(token: string): Promise<AssignableRole[]> {
-  return fetchApi<AssignableRole[]>("/admin/subadmins/assignable-roles", { method: "GET", headers: adminHeaders(token) })
+  return fetchApi<AssignableRole[]>("/admin/subadmins/assignable-roles", { method: "GET", headers: authHeaders(token) })
 }
 
 export async function getSubadminsApi(token: string): Promise<SubadminView[]> {
-  return fetchApi<SubadminView[]>("/admin/subadmins", { method: "GET", headers: adminHeaders(token) })
+  return fetchApi<SubadminView[]>("/admin/subadmins", { method: "GET", headers: authHeaders(token) })
 }
 
 export async function createSubadminApi(
@@ -342,7 +346,7 @@ export async function createSubadminApi(
 ): Promise<SubadminView> {
   return fetchApi<SubadminView>("/admin/subadmins", {
     method: "POST",
-    headers: adminHeaders(token),
+    headers: authHeaders(token),
     body: JSON.stringify(payload),
   })
 }
@@ -350,7 +354,7 @@ export async function createSubadminApi(
 export async function changeSubadminRolesApi(token: string, id: string, roles: string[]): Promise<SubadminView> {
   return fetchApi<SubadminView>(`/admin/subadmins/${encodeURIComponent(id)}/roles`, {
     method: "PATCH",
-    headers: adminHeaders(token),
+    headers: authHeaders(token),
     body: JSON.stringify({ roles }),
   })
 }
@@ -384,7 +388,7 @@ export async function createTransferApi(token: string, payload: mockApi.Transfer
   return fetchApi<mockApi.TransferResult>("/transactions", {
     method: "POST",
     headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...authHeaders(token),
       ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     body: JSON.stringify(payload),
@@ -404,7 +408,7 @@ export async function createInternalTransferApi(
   return fetchApi<mockApi.TransferResult>("/transactions/internal", {
     method: "POST",
     headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...authHeaders(token),
       ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     body: JSON.stringify(payload),
@@ -424,7 +428,7 @@ export async function createThirdPartyTransferApi(
   return fetchApi<mockApi.TransferResult>("/transactions/third-party", {
     method: "POST",
     headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...authHeaders(token),
       ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     body: JSON.stringify(payload),
@@ -439,7 +443,7 @@ export async function validateDestinationCciApi(
     `/transactions/third-party/validate?cci=${encodeURIComponent(cci)}`,
     {
       method: "GET",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: authHeaders(token),
     },
   )
 }
@@ -453,7 +457,7 @@ export async function getRecentRecipientsApi(
     `/transactions/recent-recipients?limit=${limit}&page=${page}`,
     {
       method: "GET",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: authHeaders(token),
     },
   )
   if (Array.isArray(data)) return data
@@ -469,7 +473,7 @@ export async function getReceiptApi(
     `/transactions/${encodeURIComponent(transferId)}/receipt`,
     {
       method: "GET",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: authHeaders(token),
     },
   )
 }
@@ -481,7 +485,7 @@ export async function getReceiptApi(
 export async function getClientsApi(token?: string): Promise<mockApi.Client[]> {
   return fetchApi<mockApi.Client[]>("/users", {
     method: "GET",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 
@@ -530,14 +534,14 @@ export async function deleteClientApi(token: string, clientId: string): Promise<
 export async function getAdminMetricsApi(token?: string): Promise<mockApi.AdminMetric[]> {
   return fetchApi<mockApi.AdminMetric[]>("/admin/metrics", {
     method: "GET",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 
 export async function getSupervisedAccountsApi(token?: string): Promise<mockApi.SupervisedAccount[]> {
   return fetchApi<mockApi.SupervisedAccount[]>("/admin/accounts", {
     method: "GET",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
 }
 

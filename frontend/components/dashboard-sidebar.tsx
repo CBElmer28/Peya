@@ -24,6 +24,43 @@ const navItems: { key: DashboardViewKey; icon: typeof Home; label: string }[] = 
   { key: "profile", icon: User, label: "Perfil" },
 ]
 
+
+type SidebarNavItem = { key: DashboardViewKey; label: string; icon: React.ComponentType<{ className?: string }> }
+
+function SidebarItem({
+  item,
+  active,
+  onNavigate,
+  badge = 0,
+}: {
+  item: SidebarNavItem
+  active: boolean
+  onNavigate: (view: DashboardViewKey) => void
+  badge?: number
+}) {
+  const Icon = item.icon
+  return (
+    <button
+      type="button"
+      onClick={() => onNavigate(item.key)}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150",
+        active ? "bg-brand-accent/10 text-brand-accent" : "text-brand-muted hover:bg-white/5 hover:text-brand-text",
+      )}
+    >
+      {active && <span className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-brand-accent" aria-hidden="true" />}
+      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <span>{item.label}</span>
+      {badge > 0 ? (
+        <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-negative px-1 text-xs font-bold leading-none text-white">
+          {badge}
+        </span>
+      ) : null}
+    </button>
+  )
+}
+
 export function DashboardSidebar({
   open,
   activeView,
@@ -60,65 +97,24 @@ export function DashboardSidebar({
         <div>
           <p className="px-3 pb-2 pt-3 text-xs font-semibold uppercase tracking-wider text-brand-muted">PRINCIPAL</p>
           <div className="flex flex-col gap-1">
-            {principalItems.map((item) => {
-              const Icon = item.icon
-              const active = item.key === activeView
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => onNavigate(item.key)}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150",
-                    active
-                      ? "bg-brand-accent/10 text-brand-accent"
-                      : "text-brand-muted hover:bg-white/5 hover:text-brand-text",
-                  )}
-                >
-                  {active && (
-                    <span className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-brand-accent" aria-hidden="true" />
-                  )}
-                  <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </button>
-              )
-            })}
+            {principalItems.map((item) => (
+              <SidebarItem key={item.key} item={item} active={item.key === activeView} onNavigate={onNavigate} />
+            ))}
           </div>
         </div>
 
         <div>
           <p className="px-3 pb-2 pt-3 text-xs font-semibold uppercase tracking-wider text-brand-muted">CUENTA</p>
           <div className="flex flex-col gap-1">
-            {accountItems.map((item) => {
-              const Icon = item.icon
-              const active = item.key === activeView
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => onNavigate(item.key)}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150",
-                    active
-                      ? "bg-brand-accent/10 text-brand-accent"
-                      : "text-brand-muted hover:bg-white/5 hover:text-brand-text",
-                  )}
-                >
-                  {active && (
-                    <span className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-brand-accent" aria-hidden="true" />
-                  )}
-                  <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                  {item.key === "notifications" && unreadNotificationsCount > 0 ? (
-                    <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-negative px-1 text-[11px] font-bold leading-none text-white">
-                      {unreadNotificationsCount}
-                    </span>
-                  ) : null}
-                </button>
-              )
-            })}
+            {accountItems.map((item) => (
+              <SidebarItem
+                key={item.key}
+                item={item}
+                active={item.key === activeView}
+                onNavigate={onNavigate}
+                badge={item.key === "notifications" ? unreadNotificationsCount : 0}
+              />
+            ))}
           </div>
         </div>
       </nav>

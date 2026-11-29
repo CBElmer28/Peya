@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { assertUuid } from '../common/uuid';
 import { PrismaService } from '../prisma/prisma.service';
 import { maskCci } from '../common/masking';
-import { isUuid } from '../accounts/accounts.service';
 import { PageQueryDto } from '../accounts/dto/movements-query.dto';
 
 /** Contrato consumido por el front (AppNotification). Solo notificaciones de transferencia recibida. */
@@ -82,7 +82,7 @@ export class NotificationsService {
 
   /** 404 uniforme si no existe o es de otro cliente: no se revela cual de los dos casos es. */
   async getOwned(clienteId: string, id: string): Promise<AppNotification> {
-    if (!isUuid(id)) throw new NotFoundException('Notificación no encontrada');
+    assertUuid(id, 'Notificación no encontrada');
     const rows = await this.prisma.$queryRawUnsafe<NotificationRow[]>(
       `${SELECT_NOTIFICATION} WHERE n.id = $1::uuid AND n.id_cliente = $2::uuid`,
       id,
@@ -93,7 +93,7 @@ export class NotificationsService {
   }
 
   async markRead(clienteId: string, id: string): Promise<AppNotification> {
-    if (!isUuid(id)) throw new NotFoundException('Notificación no encontrada');
+    assertUuid(id, 'Notificación no encontrada');
     const updated = await this.prisma.$executeRaw`
       UPDATE notificacion SET leida = TRUE WHERE id = ${id}::uuid AND id_cliente = ${clienteId}::uuid`;
     if (!updated) throw new NotFoundException('Notificación no encontrada');

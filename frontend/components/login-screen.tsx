@@ -5,6 +5,7 @@ import { Landmark, Loader2, ShieldCheck, Lock, Mail } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { RegisterFlow } from "@/components/register-flow"
 import { ForgotPasswordFlow } from "@/components/forgot-password-flow"
+import { inputValue, apiErrorMessage } from "@/lib/utils"
 
 export function LoginScreen() {
   const { signIn } = useAuth()
@@ -23,7 +24,7 @@ export function LoginScreen() {
     try {
       await signIn(email, password, rememberMe)
     } catch (err: any) {
-      const msg = err?.message || err?.body?.message || "Acceso denegado (401): correo o contraseña incorrectos."
+      const msg = apiErrorMessage(err, "Acceso denegado (401): correo o contraseña incorrectos.")
       setError(msg)
     } finally {
       setLoading(false)
@@ -63,7 +64,7 @@ export function LoginScreen() {
                   autoComplete="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={inputValue(setEmail)}
                   placeholder="demo@peya.com"
                   className="w-full rounded-xl border border-white/15 bg-brand-surface py-3 pl-10 pr-4 text-sm text-brand-text placeholder:text-brand-muted/60 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                 />
@@ -91,7 +92,7 @@ export function LoginScreen() {
                   autoComplete="current-password"
                   required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={inputValue(setPassword)}
                   placeholder="••••••"
                   className="w-full rounded-xl border border-white/15 bg-brand-surface py-3 pl-10 pr-4 text-sm text-brand-text placeholder:text-brand-muted/60 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                 />

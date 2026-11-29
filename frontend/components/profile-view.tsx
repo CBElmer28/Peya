@@ -1,9 +1,11 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { CalendarDays, Check, CreditCard, Mail, Phone, RefreshCw, ShieldCheck, Smartphone, Laptop, User, X } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { getProfileApi, updateProfileApi, type ProfileResponse } from "@/lib/api-client"
+import { errorName, describedBy, inputValue, toggle, increment, getErrorField, getErrorCode } from "@/lib/utils"
+import { useAsyncData } from "@/lib/use-async-data"
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/)
@@ -90,18 +92,10 @@ function validateEmailFormat(rawEmail: string): string | undefined {
   return undefined
 }
 
-function getErrorField<T>(err: unknown, field: string): T | undefined {
-  if (typeof err !== "object" || err === null || !(field in err)) return undefined
-  return (err as Record<string, unknown>)[field] as T
-}
-
-function getUpdateErrorCode(err: unknown): string | undefined {
-  return getErrorField<{ error?: string }>(err, "body")?.error
-}
 
 // Mensajes por codigo de error del backend (HU15); el texto del servidor nunca incluye tus datos.
 function describeUpdateError(err: unknown): string {
-  const known = UPDATE_ERROR_MESSAGES[getUpdateErrorCode(err) ?? ""]
+  const known = UPDATE_ERROR_MESSAGES[getErrorCode(err) ?? ""]
   if (known) return known
   const statusCode = getErrorField<number>(err, "statusCode")
   if (statusCode === 401 || statusCode === 403) {
@@ -217,13 +211,13 @@ function ProfileEditForm({
                       type="email"
                       autoComplete="email"
                       value={editEmail}
-                      onChange={(event) => setEditEmail(event.target.value)}
+                      onChange={inputValue(setEditEmail)}
                       onBlur={() => {
                         setFieldErrors((current) => ({ ...current, email: validateEmailFormat(editEmail) }))
                       }}
                       maxLength={255}
                       aria-invalid={Boolean(fieldErrors.email)}
-                      aria-describedby={fieldErrors.email ? "profile-edit-email-error" : undefined}
+                      aria-describedby={describedBy(fieldErrors.email, "profile-edit-email-error")}
                       className="mt-1 w-full rounded-lg border border-white/10 bg-brand-bg px-3 py-2 text-sm text-brand-text outline-none focus:border-brand-accent"
                     />
                     {fieldErrors.email ? (
@@ -255,7 +249,7 @@ function ProfileEditForm({
                       type="password"
                       autoComplete="current-password"
                       value={editPassword}
-                      onChange={(event) => setEditPassword(event.target.value)}
+                      onChange={inputValue(setEditPassword)}
                       maxLength={128}
                       aria-invalid={Boolean(fieldErrors.password)}
                       aria-describedby="profile-edit-password-help"
@@ -356,41 +350,14 @@ function ProfileEmpty() {
 }
 
 function useProfile(token: string | undefined, retryCount: number) {
-  const [profile, setProfile] = useState<ProfileResponse | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    const whenActive = (fn: () => void) => {
-      if (active) fn()
-    }
-
-    if (!token) {
-      setProfile(null)
-      setError(true)
-      setLoading(false)
-      return () => {
-        active = false
-      }
-    }
-
-    setLoading(true)
-    setError(false)
-    getProfileApi(token)
-      .then((data) => whenActive(() => setProfile(data)))
-      .catch((err) => {
-        console.error("Error cargando el perfil:", err)
-        whenActive(() => setError(true))
-      })
-      .finally(() => whenActive(() => setLoading(false)))
-
-    return () => {
-      active = false
-    }
-  }, [token, retryCount])
-
-  return { profile, setProfile, loading, error }
+  const state = useAsyncData(token ? () => getProfileApi(token) : null, [token, retryCount], "Error cargando el perfil:")
+  return {
+    profile: state.data ?? null,
+    setProfile: state.setData,
+    loading: state.loading,
+    // Sin sesion tambien se muestra el aviso de error (con el texto para iniciar sesion).
+    error: !token || Boolean(state.error),
+  }
 }
 
 export function ProfileView() {
@@ -409,7 +376,7 @@ export function ProfileView() {
   const [pushNotifications, setPushNotifications] = useState(false)
   const [weeklySummary, setWeeklySummary] = useState(true)
 
-  const retry = () => setRetryCount((count) => count + 1)
+  const retry = () => setRetryCount(increment)
 
   function openEditor() {
     if (!profile) return
@@ -442,8 +409,8 @@ export function ProfileView() {
       setEditPassword("")
       setSaved(true)
     } catch (err) {
-      console.error("Error actualizando el perfil:", err instanceof Error ? err.name : "error")
-      if (getUpdateErrorCode(err) === "PROFILE_CONFLICT") {
+      console.error("Error actualizando el perfil:", errorName(err))
+      if (getErrorCode(err) === "PROFILE_CONFLICT") {
         setEditing(false)
         retry()
       }
@@ -571,7 +538,7 @@ export function ProfileView() {
                   <p className="text-xs text-brand-muted">Protege tu acceso con un paso extra</p>
                 </div>
               </div>
-              <Switch enabled={twoFactorEnabled} onToggle={() => setTwoFactorEnabled((value) => !value)} />
+              <Switch enabled={twoFactorEnabled} onToggle={() => setTwoFactorEnabled(toggle)} />
             </div>
           </div>
         </SectionCard>
@@ -588,7 +555,7 @@ export function ProfileView() {
                   <p className="text-xs text-brand-muted">Alertas sobre movimientos y seguridad</p>
                 </div>
               </div>
-              <Switch enabled={emailNotifications} onToggle={() => setEmailNotifications((value) => !value)} />
+              <Switch enabled={emailNotifications} onToggle={() => setEmailNotifications(toggle)} />
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3">
@@ -601,7 +568,7 @@ export function ProfileView() {
                   <p className="text-xs text-brand-muted">Recibe avisos en el móvil</p>
                 </div>
               </div>
-              <Switch enabled={pushNotifications} onToggle={() => setPushNotifications((value) => !value)} />
+              <Switch enabled={pushNotifications} onToggle={() => setPushNotifications(toggle)} />
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3">
@@ -614,7 +581,7 @@ export function ProfileView() {
                   <p className="text-xs text-brand-muted">Reporte breve de tu actividad</p>
                 </div>
               </div>
-              <Switch enabled={weeklySummary} onToggle={() => setWeeklySummary((value) => !value)} />
+              <Switch enabled={weeklySummary} onToggle={() => setWeeklySummary(toggle)} />
             </div>
           </div>
         </SectionCard>

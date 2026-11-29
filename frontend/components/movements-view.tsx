@@ -9,13 +9,12 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  Loader2,
   FileText,
   X,
   CircleCheck,
   Eye,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, errorMessage, increment, previousPage, nextPage } from "@/lib/utils"
 import { useAuth } from "@/components/auth-provider"
 import { getAccountsApi, searchMovementsApi } from "@/lib/api-client"
 import type { Account } from "@/lib/mock-api"
@@ -131,7 +130,7 @@ export function MovementsView() {
         setMovements([])
         setTotalPages(1)
         setTotalCount(0)
-        setError(err instanceof Error ? err.message : "No se pudieron cargar las operaciones.")
+        setError(errorMessage(err, "No se pudieron cargar las operaciones."))
         setLoading(false)
       })
 
@@ -309,7 +308,7 @@ export function MovementsView() {
           <p>{error}</p>
           <button
             type="button"
-            onClick={() => setRetryCount((count) => count + 1)}
+            onClick={() => setRetryCount(increment)}
             className="shrink-0 self-start rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-white/10 sm:self-auto"
           >
             Reintentar
@@ -519,7 +518,7 @@ export function MovementsView() {
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                onClick={() => setPage(previousPage)}
                 disabled={page <= 1}
                 className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 text-brand-text hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed"
                 aria-label="Página anterior"
@@ -543,7 +542,7 @@ export function MovementsView() {
 
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                onClick={() => setPage(nextPage(totalPages))}
                 disabled={page >= totalPages}
                 className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 text-brand-text hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed"
                 aria-label="Página siguiente"

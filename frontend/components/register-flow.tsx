@@ -5,7 +5,7 @@ import { AlertTriangle, Check, ChevronLeft, Loader2, ShieldCheck, Sparkles, Came
 import { useAuth } from "@/components/auth-provider"
 import { lookupDniApi, loginApi, registerApi, verifyFaceApi } from "@/lib/api-client"
 import { type DniData, type FaceVerifyResult, type Session } from "@/lib/mock-api"
-import { cn } from "@/lib/utils"
+import { cn, inputValue, passwordIssues, increment, apiErrorMessage } from "@/lib/utils"
 
 type Step = 1 | 2 | 3 | 4
 
@@ -23,11 +23,6 @@ const STEPS = [
 function getFullName(data: DniData | null): string {
   if (!data) return ""
   return `${data.nombres} ${data.apellidoPaterno} ${data.apellidoMaterno}`
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/)
-  return parts.slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("") || "U"
 }
 
 function Stepper({ step }: { step: Step }) {
@@ -111,12 +106,12 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
   const fullName = getFullName(dniData)
   const normalizedPhone = phone.replace(/\D/g, '').replace(/^51/, '')
   const canContinueDni = Boolean(dniData)
+  const passwordCheck = passwordIssues(password, confirmPassword)
   const canCreateAccount =
     Boolean(dniData) &&
     email.trim().length > 0 &&
     normalizedPhone.length === 9 &&
-    password.length >= 8 &&
-    password === confirmPassword &&
+    passwordCheck.valid &&
     acceptedTerms &&
     !registerLoading
 
@@ -229,7 +224,7 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
       setFaceResult(result)
       setFaceAnnounce(result.match ? "Identidad verificada" : "No pudimos verificar tu identidad")
       if (!result.match) {
-        setFaceAttempts((attempts) => attempts + 1)
+        setFaceAttempts(increment)
       }
     } finally {
       setVerifyingFace(false)
@@ -246,7 +241,7 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
       return
     }
 
-    if (password.length < 8 || password !== confirmPassword || !acceptedTerms) {
+    if (!passwordCheck.valid || !acceptedTerms) {
       setContactError("Revisa la contraseña y confirma los términos para continuar.")
       return
     }
@@ -286,7 +281,7 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
       setStep(4)
     } catch (err: any) {
       setRegisterOutcome("error")
-      setRegisterError(err?.message || "No pudimos crear tu cuenta")
+      setRegisterError(apiErrorMessage(err, "No pudimos crear tu cuenta"))
       setStep(4)
     } finally {
       setRegisterLoading(false)
@@ -531,7 +526,7 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
                     type="email"
                     autoComplete="email"
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
+                    onChange={inputValue(setEmail)}
                     placeholder="correo@peya.com"
                     className="input-base"
                   />
@@ -543,7 +538,7 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
                     type="tel"
                     autoComplete="tel"
                     value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
+                    onChange={inputValue(setPhone)}
                     placeholder="+51 9XX XXX XXX"
                     className="input-base"
                   />
@@ -555,7 +550,7 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
                     type="password"
                     autoComplete="new-password"
                     value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                    onChange={inputValue(setPassword)}
                     placeholder="Mínimo 8 caracteres"
                     className="input-base"
                   />
@@ -567,19 +562,19 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
                     type="password"
                     autoComplete="new-password"
                     value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    onChange={inputValue(setConfirmPassword)}
                     placeholder="Repite tu contraseña"
                     className="input-base"
                   />
                 </Field>
 
-                {password && password.length < 8 ? (
+                {password && passwordCheck.tooShort ? (
                   <p role="alert" className="rounded-xl bg-brand-negative/15 px-4 py-3 text-sm font-medium text-brand-negative">
                     La contraseña debe tener al menos 8 caracteres.
                   </p>
                 ) : null}
 
-                {password && confirmPassword && password !== confirmPassword ? (
+                {confirmPassword && passwordCheck.mismatch ? (
                   <p role="alert" className="rounded-xl bg-brand-negative/15 px-4 py-3 text-sm font-medium text-brand-negative">
                     Las contraseñas no coinciden.
                   </p>
@@ -621,6 +616,11 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
               </div>
             </div>
     )
+  }
+
+  function renderOutcomeStep() {
+    const outcomes = { success: renderSuccessStep, error: renderErrorStep }
+    return registerOutcome ? outcomes[registerOutcome]() : null
   }
 
   function renderSuccessStep() {
@@ -682,9 +682,8 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
 
           {step === 3 && renderContactStep()}
 
-          {step === 4 && registerOutcome === "success" && renderSuccessStep()}
+          {step === 4 && renderOutcomeStep()}
 
-          {step === 4 && registerOutcome === "error" && renderErrorStep()}
 
           {registerError && registerOutcome === "error" ? (
             <p className="sr-only" aria-live="polite">

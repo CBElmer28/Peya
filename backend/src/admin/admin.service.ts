@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { countPages, parsePagination } from '../common/pagination';
 import { UsersService } from '../users/users.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -44,6 +45,13 @@ export interface SupervisedAccount {
   status: 'active' | 'blocked';
   recent: boolean;
 }
+
+
+type SupervisedType = 'Corriente' | 'Ahorros' | 'Inversión';
+
+const SUPERVISED_TYPE_BY_CODE: Record<string, SupervisedType> = { checking: 'Corriente', savings: 'Ahorros' };
+const SYNTHETIC_TYPES: SupervisedType[] = ['Corriente', 'Ahorros', 'Inversión'];
+const SYNTHETIC_BALANCES = ['S/. 12,480.50', 'S/. 34,120.00', 'USD 8,905.75'];
 
 @Injectable()
 export class AdminService {
@@ -116,12 +124,7 @@ export class AdminService {
       if (dbAccounts.length > 0) {
         return dbAccounts.map((acc, index) => {
           const isBlocked = acc.estado_cuenta !== 'ACTIVA' || acc.cliente.estado !== 'ACTIVO';
-          const type: 'Corriente' | 'Ahorros' | 'Inversión' =
-            acc.tipo_cuenta.codigo === 'checking'
-              ? 'Corriente'
-              : acc.tipo_cuenta.codigo === 'savings'
-                ? 'Ahorros'
-                : 'Inversión';
+          const type = SUPERVISED_TYPE_BY_CODE[acc.tipo_cuenta.codigo] ?? 'Inversión';
 
           return {
             id: acc.id,
@@ -147,16 +150,8 @@ export class AdminService {
     users.forEach((user, index) => {
       const isBlocked = user.status === 'inactive';
       const lastDigits = user.dni ? user.dni.slice(-4) : `${1000 + index}`;
-      const type: 'Corriente' | 'Ahorros' | 'Inversión' =
-        index % 3 === 0 ? 'Corriente' : index % 3 === 1 ? 'Ahorros' : 'Inversión';
-      const balance =
-        index === 0
-          ? 'S/. 12,480.50'
-          : index === 1
-            ? 'S/. 34,120.00'
-            : index === 2
-              ? 'USD 8,905.75'
-              : `S/. ${(1500 + index * 430).toFixed(2)}`;
+      const type = SYNTHETIC_TYPES[index % SYNTHETIC_TYPES.length];
+      const balance = SYNTHETIC_BALANCES[index] ?? `S/. ${(1500 + index * 430).toFixed(2)}`;
 
       supervised.push({
         id: `sup-${user.id}`,
@@ -191,8 +186,7 @@ export class AdminService {
       throw businessError(400, 'INVALID_AMOUNT_RANGE', 'El monto mínimo no puede ser mayor que el máximo.');
     }
 
-    const page = Math.max(Number(q.page) || 1, 1);
-    const pageSize = Math.min(Math.max(Number(q.pageSize) || 20, 1), 100);
+    const { page, pageSize } = parsePagination(q.page, q.pageSize);
     const offset = (page - 1) * pageSize;
 
     const conds: Prisma.Sql[] = [Prisma.sql`1=1`];
@@ -218,7 +212,7 @@ export class AdminService {
     if (q.clientId) {
       conds.push(Prisma.sql`c.id_cliente = ${q.clientId}::uuid`);
     }
-    if (q.q && q.q.trim()) {
+    if (q.q?.trim()) {
       const term = `%${q.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
       conds.push(
         Prisma.sql`(cl.dni ILIKE ${term} OR cl.nombres ILIKE ${term} OR cl.apellidos ILIKE ${term} OR c.cci ILIKE ${term} OR m.descripcion ILIKE ${term})`,
@@ -303,7 +297,7 @@ export class AdminService {
       total,
       page,
       pageSize,
-      totalPages: Math.ceil(total / pageSize) || 1,
+      totalPages: countPages(total, pageSize),
     };
   }
 }

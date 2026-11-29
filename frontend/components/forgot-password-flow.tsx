@@ -8,14 +8,13 @@ import {
   ArrowLeft,
   Loader2,
   CheckCircle2,
-  AlertTriangle,
   Clock,
   ShieldCheck,
   Eye,
   EyeOff,
 } from "lucide-react"
 import { forgotPasswordApi, verifyResetTokenApi, resetPasswordApi } from "@/lib/api-client"
-import { cn } from "@/lib/utils"
+import { inputValue, passwordIssues, apiErrorMessage } from "@/lib/utils"
 
 type Step = "identifier" | "otp" | "newPassword" | "success"
 
@@ -30,7 +29,9 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
   const [otpCode, setOtpCode] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
+  const passwordCheck = passwordIssues(newPassword, confirmPassword)
   const [showPassword, setShowPassword] = useState(false)
+  const passwordInputType = showPassword ? "text" : "password"
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [timeLeft, setTimeLeft] = useState(15 * 60) // 15 minutos (SCRUM-30)
@@ -69,7 +70,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
       setTimeLeft(15 * 60)
       setStep("otp")
     } catch (err: any) {
-      setError(err?.message || "No se pudo procesar la solicitud. Inténtalo de nuevo.")
+      setError(apiErrorMessage(err, "No se pudo procesar la solicitud. Inténtalo de nuevo."))
     } finally {
       setLoading(false)
     }
@@ -88,7 +89,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
       await verifyResetTokenApi(identifier.trim(), otpCode.trim())
       setStep("newPassword")
     } catch (err: any) {
-      setError(err?.message || "Código de verificación inválido o expirado.")
+      setError(apiErrorMessage(err, "Código de verificación inválido o expirado."))
     } finally {
       setLoading(false)
     }
@@ -97,12 +98,13 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
   // Paso 3: Guardar nueva contraseña (HU4 - SCRUM-31/32)
   async function handleResetPassword(e: FormEvent) {
     e.preventDefault()
-    if (newPassword.length < 8) {
-      setError("La nueva contraseña debe tener al menos 8 caracteres.")
-      return
-    }
-    if (newPassword !== confirmPassword) {
-      setError("Las contraseñas no coinciden. Por favor verifícalas.")
+    const check = passwordIssues(newPassword, confirmPassword)
+    if (!check.valid) {
+      setError(
+        check.tooShort
+          ? "La nueva contraseña debe tener al menos 8 caracteres."
+          : "Las contraseñas no coinciden. Por favor verifícalas.",
+      )
       return
     }
     setError(null)
@@ -111,7 +113,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
       await resetPasswordApi(identifier.trim(), otpCode.trim(), newPassword)
       setStep("success")
     } catch (err: any) {
-      setError(err?.message || "No se pudo actualizar la contraseña.")
+      setError(apiErrorMessage(err, "No se pudo actualizar la contraseña."))
     } finally {
       setLoading(false)
     }
@@ -159,7 +161,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
                     type="text"
                     required
                     value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
+                    onChange={inputValue(setIdentifier)}
                     placeholder="demo@peya.com o 48219032"
                     className="w-full rounded-xl border border-white/15 bg-brand-surface py-3 pl-10 pr-4 text-sm text-brand-text placeholder:text-brand-muted/60 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                   />
@@ -253,10 +255,10 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
                   <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-brand-muted" aria-hidden="true" />
                   <input
                     id="newPassword"
-                    type={showPassword ? "text" : "password"}
+                    type={passwordInputType}
                     required
                     value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
+                    onChange={inputValue(setNewPassword)}
                     placeholder="Mínimo 8 caracteres"
                     className="w-full rounded-xl border border-white/15 bg-brand-surface py-3 pl-10 pr-10 text-sm text-brand-text placeholder:text-brand-muted/60 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                   />
@@ -278,20 +280,20 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
                   <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-brand-muted" aria-hidden="true" />
                   <input
                     id="confirmPassword"
-                    type={showPassword ? "text" : "password"}
+                    type={passwordInputType}
                     required
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={inputValue(setConfirmPassword)}
                     placeholder="Repite tu contraseña"
                     className="w-full rounded-xl border border-white/15 bg-brand-surface py-3 pl-10 pr-4 text-sm text-brand-text placeholder:text-brand-muted/60 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                   />
                 </div>
               </div>
 
-              {newPassword && newPassword.length < 8 && (
+              {newPassword && passwordCheck.tooShort && (
                 <p className="text-xs text-amber-400">⚠️ La contraseña debe tener al menos 8 caracteres.</p>
               )}
-              {newPassword && confirmPassword && newPassword !== confirmPassword && (
+              {confirmPassword && passwordCheck.mismatch && (
                 <p className="text-xs text-brand-negative">Las contraseñas no coinciden.</p>
               )}
 
@@ -303,7 +305,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
 
               <button
                 type="submit"
-                disabled={loading || newPassword.length < 8 || newPassword !== confirmPassword}
+                disabled={loading || !passwordCheck.valid}
                 className="btn-primary flex w-full items-center justify-center gap-2 disabled:opacity-70"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
