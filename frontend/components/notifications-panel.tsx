@@ -17,12 +17,12 @@ const NOTIFICATION_CONFIG: Record<
   AppNotification["type"],
   { icon: typeof ArrowLeftRight; bgClass: string; iconClass: string }
 > = {
-  transfer: { icon: ArrowLeftRight, bgClass: "bg-emerald-500/15", iconClass: "text-emerald-400" },
-  login: { icon: LogIn, bgClass: "bg-violet-500/15", iconClass: "text-violet-400" },
-  document: { icon: FileText, bgClass: "bg-sky-500/15", iconClass: "text-sky-400" },
-  payment: { icon: Wallet, bgClass: "bg-emerald-500/15", iconClass: "text-emerald-400" },
-  alert: { icon: ShieldAlert, bgClass: "bg-amber-500/15", iconClass: "text-amber-400" },
-  deposit: { icon: BellRing, bgClass: "bg-teal-500/15", iconClass: "text-teal-400" },
+  transfer: { icon: ArrowLeftRight, bgClass: "bg-emerald-500/15", iconClass: "text-brand-positive" },
+  login: { icon: LogIn, bgClass: "bg-violet-500/15", iconClass: "text-violet-700 dark:text-violet-400" },
+  document: { icon: FileText, bgClass: "bg-sky-500/15", iconClass: "text-sky-700 dark:text-sky-400" },
+  payment: { icon: Wallet, bgClass: "bg-emerald-500/15", iconClass: "text-brand-positive" },
+  alert: { icon: ShieldAlert, bgClass: "bg-amber-500/15", iconClass: "text-brand-accent-text" },
+  deposit: { icon: BellRing, bgClass: "bg-teal-500/15", iconClass: "text-teal-700 dark:text-teal-400" },
 }
 
 export function NotificationsPanel({
@@ -136,7 +136,7 @@ export function NotificationsPanel({
             Notificaciones
           </h2>
           {unreadCount > 0 ? (
-            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-negative px-1.5 text-xs font-bold leading-none text-white">
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-negative-solid px-1.5 text-xs font-bold leading-none text-white">
               {unreadCount}
             </span>
           ) : null}
@@ -145,7 +145,7 @@ export function NotificationsPanel({
           type="button"
           onClick={markAllRead}
           disabled={unreadCount === 0}
-          className="shrink-0 text-xs font-semibold text-brand-accent transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
+          className="shrink-0 text-xs font-semibold text-brand-accent-text transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Marcar todas leídas
         </button>
@@ -276,7 +276,7 @@ export function NotificationsPanel({
                     <button
                       type="button"
                       onClick={() => void markRead(n.id)}
-                      className="shrink-0 text-xs font-semibold text-brand-accent hover:opacity-80"
+                      className="shrink-0 text-xs font-semibold text-brand-accent-text hover:opacity-80"
                     >
                       Marcar como leída
                     </button>

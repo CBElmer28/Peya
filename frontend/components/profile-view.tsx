@@ -242,7 +242,7 @@ export function ProfileView() {
           <section className="rounded-xl border border-white/10 bg-brand-surface p-5">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
-                <span className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-accent text-2xl font-bold text-brand-bg">
+                <span className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-accent text-2xl font-bold text-brand-on-accent">
                   {initials}
                 </span>
                 <div>
@@ -361,7 +361,7 @@ export function ProfileView() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="inline-flex items-center gap-2 rounded-lg bg-brand-accent px-4 py-2 text-sm font-semibold text-brand-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex items-center gap-2 rounded-lg bg-brand-accent px-4 py-2 text-sm font-semibold text-brand-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Check className="h-4 w-4" aria-hidden="true" />
                     {saving ? "Guardando…" : "Guardar cambios"}
@@ -445,7 +445,7 @@ export function ProfileView() {
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent-text">
                   <CreditCard className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
@@ -460,7 +460,7 @@ export function ProfileView() {
 
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent-text">
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
@@ -477,7 +477,7 @@ export function ProfileView() {
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent-text">
                   <Mail className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
@@ -490,7 +490,7 @@ export function ProfileView() {
 
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent-text">
                   <Smartphone className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
@@ -503,7 +503,7 @@ export function ProfileView() {
 
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent-text">
                   <CalendarDays className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
@@ -520,7 +520,7 @@ export function ProfileView() {
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-4 rounded-xl border border-white/10 px-4 py-3">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent-text">
                   <Laptop className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
@@ -535,7 +535,7 @@ export function ProfileView() {
 
             <div className="flex items-start justify-between gap-4 rounded-xl border border-white/10 px-4 py-3">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-surface-2 text-brand-accent-text">
                   <Smartphone className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>

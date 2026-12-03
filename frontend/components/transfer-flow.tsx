@@ -316,7 +316,7 @@ function parseBalanceNumber(balanceStr?: string): number {
             <span
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold",
-                step >= 1 ? "bg-brand-accent text-brand-bg" : "bg-white/10 text-brand-muted",
+                step >= 1 ? "bg-brand-accent text-brand-on-accent" : "bg-white/10 text-brand-muted",
               )}
             >
               1
@@ -332,7 +332,7 @@ function parseBalanceNumber(balanceStr?: string): number {
             <span
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold",
-                step === 2 ? "bg-brand-accent text-brand-bg" : "bg-white/10 text-brand-muted",
+                step === 2 ? "bg-brand-accent text-brand-on-accent" : "bg-white/10 text-brand-muted",
               )}
             >
               2
@@ -358,7 +358,7 @@ function parseBalanceNumber(balanceStr?: string): number {
               className={cn(
                 "flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-all sm:text-sm",
                 mode === "internal"
-                  ? "bg-brand-accent text-brand-bg shadow-md"
+                  ? "bg-brand-accent text-brand-on-accent shadow-md"
                   : "text-brand-muted hover:text-brand-text",
               )}
             >
@@ -375,7 +375,7 @@ function parseBalanceNumber(balanceStr?: string): number {
               className={cn(
                 "flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-all sm:text-sm",
                 mode === "third-party"
-                  ? "bg-brand-accent text-brand-bg shadow-md"
+                  ? "bg-brand-accent text-brand-on-accent shadow-md"
                   : "text-brand-muted hover:text-brand-text",
               )}
             >
@@ -454,7 +454,7 @@ function parseBalanceNumber(balanceStr?: string): number {
                             destinationCci === rec.destinationCci && "border-brand-accent bg-brand-accent/10",
                           )}
                         >
-                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-accent/20 text-xs font-bold text-brand-accent">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-accent/20 text-xs font-bold text-brand-accent-text">
                             {rec.holder.slice(0, 1)}
                           </div>
                           <div className="text-left">
@@ -493,7 +493,7 @@ function parseBalanceNumber(balanceStr?: string): number {
                       type="button"
                       onClick={() => handleValidateCci(destinationCci)}
                       disabled={validatingCci || !destinationCci.trim()}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-brand-accent/20 px-2.5 py-1 text-xs font-semibold text-brand-accent hover:bg-brand-accent/30 disabled:opacity-40"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-brand-accent/20 px-2.5 py-1 text-xs font-semibold text-brand-accent-text hover:bg-brand-accent/30 disabled:opacity-40"
                     >
                       {validatingCci ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Validar"}
                     </button>
@@ -635,7 +635,7 @@ function parseBalanceNumber(balanceStr?: string): number {
 
             <div className="flex items-center justify-between border-t border-white/10 pt-3">
               <span className="text-base font-bold text-brand-text">Total a debitar:</span>
-              <span className="text-2xl font-extrabold text-brand-accent">
+              <span className="text-2xl font-extrabold text-brand-accent-text">
                 {sourceAccount?.currency === "USD" ? "$" : "S/."} {Number(amount).toFixed(2)}
               </span>
             </div>
@@ -685,7 +685,7 @@ function parseBalanceNumber(balanceStr?: string): number {
             <div className="flex items-start justify-between border-b border-white/10 pb-6">
               <div>
                 <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-accent font-black text-brand-bg text-sm">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-accent font-black text-brand-on-accent text-sm">
                     P
                   </div>
                   <span className="text-xl font-bold tracking-tight text-brand-text">Peya Digital</span>
@@ -712,7 +712,7 @@ function parseBalanceNumber(balanceStr?: string): number {
               <span className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
                 Monto Transferido
               </span>
-              <p className="mt-1 text-3xl sm:text-4xl font-black tracking-tight text-brand-accent">
+              <p className="mt-1 text-3xl sm:text-4xl font-black tracking-tight text-brand-accent-text">
                 {receipt?.amountFormatted || `${sourceAccount?.currency === "USD" ? "$" : "S/."} ${Number(amount).toFixed(2)}`}
               </p>
             </div>

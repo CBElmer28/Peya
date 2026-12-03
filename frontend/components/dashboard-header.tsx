@@ -126,7 +126,7 @@ export function DashboardHeader({
             className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors duration-150 hover:bg-white/5"
           >
           <span
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-accent text-sm font-bold text-brand-bg"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-accent text-sm font-bold text-brand-on-accent"
             aria-hidden="true"
           >
             {getInitials(userName)}

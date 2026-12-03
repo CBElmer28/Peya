@@ -8,8 +8,8 @@ import type { Movement } from "@/lib/mock-api"
 
 const CATEGORY_STYLES: Record<string, string> = {
   Ingreso: "bg-brand-positive/15 text-brand-positive",
-  Comercio: "bg-amber-500/15 text-amber-400",
-  Transferencia: "bg-sky-500/15 text-sky-400",
+  Comercio: "bg-amber-500/15 text-brand-accent-text",
+  Transferencia: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
   Deuda: "bg-brand-negative/15 text-brand-negative",
   Servicios: "bg-brand-surface-2 text-brand-light/80",
   Retiro: "bg-brand-surface-2 text-brand-light/80",
@@ -51,7 +51,7 @@ export function RecentMovements() {
           </h2>
           <p className="mt-1 text-xs text-brand-muted">Últimas 8 operaciones</p>
         </div>
-        <a href="#" className="shrink-0 text-sm font-semibold text-brand-accent transition-opacity hover:opacity-80">
+        <a href="#" className="shrink-0 text-sm font-semibold text-brand-accent-text transition-opacity hover:opacity-80">
           Ver todos los movimientos
         </a>
       </div>

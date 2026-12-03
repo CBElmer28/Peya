@@ -132,7 +132,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
           </button>
 
           <div className="mb-8 flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-accent/15 text-brand-accent">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-accent/15 text-brand-accent-text">
               <KeyRound className="h-6 w-6" aria-hidden="true" />
             </div>
             <div>
@@ -161,7 +161,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="demo@peya.com o 48219032"
-                    className="w-full rounded-xl border border-white/15 bg-brand-surface py-3 pl-10 pr-4 text-sm text-brand-text placeholder:text-brand-muted/60 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
+                    className="w-full rounded-xl border border-white/15 bg-brand-surface py-3 pl-10 pr-4 text-sm text-brand-text placeholder:text-brand-muted outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                   />
                 </div>
               </div>
@@ -175,7 +175,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-brand-accent px-4 py-3 text-sm font-bold text-brand-bg transition-colors duration-150 hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-70"
+                className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-brand-accent px-4 py-3 text-sm font-bold text-brand-on-accent transition-colors duration-150 hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 {loading ? "Enviando código..." : "Enviar código de seguridad"}
@@ -188,9 +188,9 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
             <form onSubmit={handleVerifyOtp} className="flex flex-col gap-5" noValidate>
               <div className="rounded-xl border border-white/10 bg-brand-surface-2 p-4">
                 <p className="text-sm text-brand-light">
-                  Hemos generado un código de verificación para: <span className="font-semibold text-brand-accent">{emailPreview}</span>
+                  Hemos generado un código de verificación para: <span className="font-semibold text-brand-accent-text">{emailPreview}</span>
                 </p>
-                <div className="mt-2 flex items-center gap-2 text-xs font-semibold text-brand-accent">
+                <div className="mt-2 flex items-center gap-2 text-xs font-semibold text-brand-accent-text">
                   <Clock className="h-4 w-4" aria-hidden="true" />
                   <span>Vigencia restante: {formatTimer(timeLeft)}</span>
                 </div>
@@ -209,7 +209,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   placeholder="000000"
-                  className="w-full tracking-widest text-center text-2xl font-bold rounded-xl border border-white/15 bg-brand-surface py-3 px-4 text-brand-accent placeholder:text-brand-muted/40 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
+                  className="w-full tracking-widest text-center text-2xl font-bold rounded-xl border border-white/15 bg-brand-surface py-3 px-4 text-brand-accent-text placeholder:text-brand-muted outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                 />
               </div>
 
@@ -258,7 +258,7 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Mínimo 8 caracteres"
-                    className="w-full rounded-xl border border-white/15 bg-brand-surface py-3 pl-10 pr-10 text-sm text-brand-text placeholder:text-brand-muted/60 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
+                    className="w-full rounded-xl border border-white/15 bg-brand-surface py-3 pl-10 pr-10 text-sm text-brand-text placeholder:text-brand-muted outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                   />
                   <button
                     type="button"
@@ -283,13 +283,13 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Repite tu contraseña"
-                    className="w-full rounded-xl border border-white/15 bg-brand-surface py-3 pl-10 pr-4 text-sm text-brand-text placeholder:text-brand-muted/60 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
+                    className="w-full rounded-xl border border-white/15 bg-brand-surface py-3 pl-10 pr-4 text-sm text-brand-text placeholder:text-brand-muted outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                   />
                 </div>
               </div>
 
               {newPassword && newPassword.length < 8 && (
-                <p className="text-xs text-amber-400">⚠️ La contraseña debe tener al menos 8 caracteres.</p>
+                <p className="text-xs text-brand-accent-text">⚠️ La contraseña debe tener al menos 8 caracteres.</p>
               )}
               {newPassword && confirmPassword && newPassword !== confirmPassword && (
                 <p className="text-xs text-brand-negative">Las contraseñas no coinciden.</p>
@@ -337,12 +337,12 @@ export function ForgotPasswordFlow({ onBackToLogin }: ForgotPasswordFlowProps) {
       {/* Columna Derecha: Branding Corporativo */}
       <aside className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-brand-surface p-12 md:flex">
         <div className="absolute inset-0 bg-gradient-to-br from-brand-surface to-brand-bg" aria-hidden="true" />
-        <div className="relative flex items-center gap-2 text-brand-accent">
+        <div className="relative flex items-center gap-2 text-brand-accent-text">
           <ShieldCheck className="h-6 w-6" aria-hidden="true" />
           <span className="text-sm font-semibold">Seguridad Bancaria Cifrada</span>
         </div>
         <div className="relative">
-          <KeyRound className="mb-6 h-16 w-16 text-brand-accent" aria-hidden="true" />
+          <KeyRound className="mb-6 h-16 w-16 text-brand-accent-text" aria-hidden="true" />
           <h2 className="max-w-sm text-3xl font-bold leading-tight text-balance">
             Protección y recuperación segura de tu cuenta.
           </h2>

@@ -43,7 +43,7 @@ export function LoginScreen() {
       <div className="flex w-full flex-col justify-center px-6 py-12 md:w-1/2 md:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-md">
           <div className="mb-8 flex items-center gap-2">
-            <Landmark className="h-7 w-7 text-brand-accent" aria-hidden="true" />
+            <Landmark className="h-7 w-7 text-brand-accent-text" aria-hidden="true" />
             <span className="text-lg font-bold tracking-tight">Peya</span>
           </div>
 
@@ -65,7 +65,7 @@ export function LoginScreen() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="demo@peya.com"
-                  className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-500 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                 />
               </div>
             </div>
@@ -78,7 +78,7 @@ export function LoginScreen() {
                 <button
                   type="button"
                   onClick={() => setShowForgotPassword(true)}
-                  className="text-xs font-semibold text-brand-accent transition-colors hover:text-brand-accent-hover hover:underline"
+                  className="text-xs font-semibold text-brand-accent-text transition-opacity hover:opacity-80 hover:underline"
                 >
                   ¿Olvidaste tu contraseña?
                 </button>
@@ -93,7 +93,7 @@ export function LoginScreen() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••"
-                  className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-500 outline-none transition-colors focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30"
                 />
               </div>
             </div>
@@ -103,7 +103,7 @@ export function LoginScreen() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 bg-white text-brand-accent focus:ring-brand-accent/40"
+                className="h-4 w-4 rounded border-slate-300 bg-white text-brand-accent-text focus:ring-brand-accent/40"
               />
               <span>Recordar mi sesión en este dispositivo (30 días)</span>
             </label>
@@ -117,7 +117,7 @@ export function LoginScreen() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-brand-accent px-4 py-3 text-sm font-bold text-brand-bg transition-colors duration-150 hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-70"
+              className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-brand-accent px-4 py-3 text-sm font-bold text-brand-on-accent transition-colors duration-150 hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-70"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {loading ? "Verificando credenciales..." : "Ingresar"}
@@ -128,7 +128,7 @@ export function LoginScreen() {
               <button
                 type="button"
                 onClick={() => setShowRegister(true)}
-                className="font-semibold text-brand-accent transition-colors duration-150 hover:text-brand-accent-hover hover:underline"
+                className="font-semibold text-brand-accent-text transition-opacity duration-150 hover:opacity-80 hover:underline"
               >
                 Crear cuenta
               </button>
@@ -143,12 +143,12 @@ export function LoginScreen() {
 
       <aside className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-slate-50 p-12 md:flex">
         <div className="absolute inset-0 bg-gradient-to-br from-slate-50 to-white" aria-hidden="true" />
-        <div className="relative flex items-center gap-2 text-brand-accent">
+        <div className="relative flex items-center gap-2 text-brand-accent-text">
           <ShieldCheck className="h-6 w-6" aria-hidden="true" />
           <span className="text-sm font-semibold">Banca protegida de extremo a extremo</span>
         </div>
         <div className="relative">
-          <Landmark className="mb-6 h-16 w-16 text-brand-accent" aria-hidden="true" />
+          <Landmark className="mb-6 h-16 w-16 text-brand-accent-text" aria-hidden="true" />
           <h2 className="max-w-sm text-3xl font-bold leading-tight text-balance">
             Gestiona tus cuentas, movimientos y ahorros en un solo lugar.
           </h2>

@@ -296,7 +296,7 @@ export function MovementsView() {
           {/* Cantidad de resultados encontrados (HU08) */}
           <div className="text-xs font-medium text-brand-muted">
             Mostrando <span className="font-bold text-brand-text">{movements.length}</span> de{" "}
-            <span className="font-bold text-brand-accent">{totalCount}</span> operaciones encontradas
+            <span className="font-bold text-brand-accent-text">{totalCount}</span> operaciones encontradas
           </div>
         </div>
       </div>
@@ -344,7 +344,7 @@ export function MovementsView() {
                 /* Estado vacío cuando no existen resultados (HU08) */
                 <tr>
                   <td colSpan={5} className="px-6 py-16 text-center">
-                    <FileText className="mx-auto h-12 w-12 text-brand-muted/30" />
+                    <FileText className="mx-auto h-12 w-12 text-brand-muted" />
                     <p className="mt-3 text-base font-bold text-brand-text">
                       No se encontraron operaciones
                     </p>
@@ -439,7 +439,7 @@ export function MovementsView() {
           >
             <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent-text">
                   <Eye className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
@@ -534,7 +534,7 @@ export function MovementsView() {
                   onClick={() => setPage(p)}
                   className={cn(
                     "flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold transition-colors",
-                    page === p ? "bg-brand-accent text-brand-bg shadow-sm" : "hover:bg-white/5 text-brand-muted",
+                    page === p ? "bg-brand-accent text-brand-on-accent shadow-sm" : "hover:bg-white/5 text-brand-muted",
                   )}
                 >
                   {p}

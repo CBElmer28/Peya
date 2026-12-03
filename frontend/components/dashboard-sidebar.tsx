@@ -51,7 +51,7 @@ export function DashboardSidebar({
     >
       <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-4">
         <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-accent" aria-hidden="true">
-          <span className="text-sm font-bold text-brand-bg">B</span>
+          <span className="text-sm font-bold text-brand-on-accent">B</span>
         </span>
         <span className="text-lg font-bold tracking-tight text-brand-text">Peya</span>
       </div>
@@ -72,7 +72,7 @@ export function DashboardSidebar({
                   className={cn(
                     "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150",
                     active
-                      ? "bg-brand-accent/10 text-brand-accent"
+                      ? "bg-brand-accent/10 text-brand-accent-text"
                       : "text-brand-muted hover:bg-white/5 hover:text-brand-text",
                   )}
                 >
@@ -102,7 +102,7 @@ export function DashboardSidebar({
                   className={cn(
                     "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150",
                     active
-                      ? "bg-brand-accent/10 text-brand-accent"
+                      ? "bg-brand-accent/10 text-brand-accent-text"
                       : "text-brand-muted hover:bg-white/5 hover:text-brand-text",
                   )}
                 >
@@ -112,7 +112,7 @@ export function DashboardSidebar({
                   <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
                   {item.key === "notifications" && unreadNotificationsCount > 0 ? (
-                    <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-negative px-1 text-xs font-bold leading-none text-white">
+                    <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-negative-solid px-1 text-xs font-bold leading-none text-white">
                       {unreadNotificationsCount}
                     </span>
                   ) : null}
@@ -126,7 +126,7 @@ export function DashboardSidebar({
       <div className="p-3">
         <div className="rounded-xl border border-white/10 bg-gradient-to-br from-brand-accent/15 via-brand-surface-2/70 to-transparent p-4 shadow-sm shadow-black/10">
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-accent/15 text-brand-accent" aria-hidden="true">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-accent/15 text-brand-accent-text" aria-hidden="true">
               <Sparkles className="h-4 w-4" />
             </span>
             <p className="text-sm font-semibold text-brand-text">Plan Estándar</p>
@@ -134,7 +134,7 @@ export function DashboardSidebar({
           <p className="mt-1 text-xs text-brand-muted">Cuenta activa · verificada</p>
           <button
             type="button"
-            className="mt-3 w-full rounded-xl border border-brand-accent/30 py-2 text-xs font-semibold text-brand-accent transition-colors duration-150 hover:bg-brand-accent/90 hover:text-brand-bg hover:shadow-md hover:shadow-black/20"
+            className="mt-3 w-full rounded-xl border border-brand-accent/30 py-2 text-xs font-semibold text-brand-accent-text transition-colors duration-150 hover:bg-brand-accent/90 hover:text-brand-on-accent hover:shadow-md hover:shadow-black/20"
           >
             Mejorar plan
           </button>

@@ -179,7 +179,7 @@ function CreateAccountModal({
                         <div
                           className={cn(
                             "flex h-10 w-10 items-center justify-center rounded-xl",
-                            isSelected ? "bg-brand-accent text-brand-bg font-bold" : "bg-white/10 text-brand-muted",
+                            isSelected ? "bg-brand-accent text-brand-on-accent font-bold" : "bg-white/10 text-brand-muted",
                           )}
                         >
                           {opt.value === "savings" ? (
@@ -204,7 +204,7 @@ function CreateAccountModal({
                       <div
                         className={cn(
                           "flex h-5 w-5 items-center justify-center rounded-full border",
-                          isSelected ? "border-brand-accent bg-brand-accent text-brand-bg" : "border-white/20",
+                          isSelected ? "border-brand-accent bg-brand-accent text-brand-on-accent" : "border-white/20",
                         )}
                       >
                         {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
@@ -258,7 +258,7 @@ function CreateAccountModal({
                 <span className="text-brand-muted">Comisión de mantenimiento:</span>
                 <span className="font-bold text-brand-text">S/. 0.00 (Gratuita)</span>
               </div>
-              <div className="rounded-xl border border-brand-accent/20 bg-brand-accent/10 p-3 text-xs text-brand-accent">
+              <div className="rounded-xl border border-brand-accent/20 bg-brand-accent/10 p-3 text-xs text-brand-accent-text">
                 Al confirmar, se creará tu nueva cuenta con un Código de Cuenta Interbancaria (CCI) asignado inmediatamente para recibir transferencias.
               </div>
             </div>
@@ -310,7 +310,7 @@ function CreateAccountModal({
               </div>
               <div className="flex justify-between">
                 <span className="text-brand-muted">CCI Asignado:</span>
-                <span className="font-mono font-bold text-brand-accent">{createdAccount.cci}</span>
+                <span className="font-mono font-bold text-brand-accent-text">{createdAccount.cci}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-brand-muted">Saldo Inicial:</span>
@@ -415,7 +415,7 @@ export function AccountsView() {
               onClick={() => setViewMode("cards")}
               className={cn(
                 "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                viewMode === "cards" ? "bg-brand-accent text-brand-bg" : "text-brand-muted hover:text-brand-text",
+                viewMode === "cards" ? "bg-brand-accent text-brand-on-accent" : "text-brand-muted hover:text-brand-text",
               )}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -426,7 +426,7 @@ export function AccountsView() {
               onClick={() => setViewMode("table")}
               className={cn(
                 "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                viewMode === "table" ? "bg-brand-accent text-brand-bg" : "text-brand-muted hover:text-brand-text",
+                viewMode === "table" ? "bg-brand-accent text-brand-on-accent" : "text-brand-muted hover:text-brand-text",
               )}
             >
               <List className="h-3.5 w-3.5" />
@@ -467,7 +467,7 @@ export function AccountsView() {
       {/* Estado vacío cuando no hay cuentas */}
       {!loading && accounts.length === 0 && (
         <div className="rounded-3xl border border-dashed border-white/15 bg-brand-surface/40 p-12 text-center">
-          <Wallet className="mx-auto h-12 w-12 text-brand-muted/40" />
+          <Wallet className="mx-auto h-12 w-12 text-brand-muted" />
           <h3 className="mt-3 text-lg font-bold text-brand-text">No tienes cuentas bancarias activas</h3>
           <p className="mx-auto mt-1 max-w-sm text-sm text-brand-muted">
             Abre tu primera cuenta en soles o dólares en cuestión de segundos y comienza a operar.
@@ -503,10 +503,10 @@ export function AccountsView() {
                       className={cn(
                         "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider",
                         account.type === "savings"
-                          ? "bg-emerald-500/15 text-emerald-400"
+                          ? "bg-emerald-500/15 text-brand-positive"
                           : account.type === "checking"
-                            ? "bg-amber-500/15 text-amber-400"
-                            : "bg-sky-500/15 text-sky-400",
+                            ? "bg-amber-500/15 text-brand-accent-text"
+                            : "bg-sky-500/15 text-sky-700 dark:text-sky-400",
                       )}
                     >
                       {account.label}
@@ -544,7 +544,7 @@ export function AccountsView() {
                   <span className="text-xs font-medium uppercase tracking-wider text-brand-muted">
                     Saldo disponible
                   </span>
-                  <p className="text-2xl font-extrabold tracking-tight text-brand-text group-hover:text-brand-accent transition-colors">
+                  <p className="text-2xl font-extrabold tracking-tight text-brand-text group-hover:text-brand-accent-text transition-colors">
                     {account.balance}
                   </p>
                 </div>
@@ -552,7 +552,7 @@ export function AccountsView() {
                 {/* Footer de la tarjeta con acción rápida */}
                 <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-xs">
                   <span className="text-brand-muted truncate max-w-[170px]">{account.subtitleDetail}</span>
-                  <span className="flex items-center gap-1 font-semibold text-brand-accent group-hover:underline">
+                  <span className="flex items-center gap-1 font-semibold text-brand-accent-text group-hover:underline">
                     Ver detalle
                     <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                   </span>
@@ -593,7 +593,7 @@ export function AccountsView() {
                         {acc.type} ({acc.currency})
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-base font-bold text-brand-accent">{acc.balance}</td>
+                    <td className="px-5 py-4 text-base font-bold text-brand-accent-text">{acc.balance}</td>
                     <td className="px-5 py-4">
                       <span className="inline-flex items-center gap-1 rounded-full bg-brand-positive/15 px-2 py-0.5 text-xs font-semibold text-brand-positive">
                         <span className="h-1.5 w-1.5 rounded-full bg-brand-positive" />

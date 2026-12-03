@@ -108,7 +108,7 @@ export function AccountDetailModal({
         {/* Header */}
         <div className="flex items-start justify-between border-b border-white/10 pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-accent/15 text-brand-accent">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-accent/15 text-brand-accent-text">
               {account.type === "savings" ? (
                 <PiggyBank className="h-6 w-6" />
               ) : account.type === "checking" ? (
@@ -145,7 +145,7 @@ export function AccountDetailModal({
               <span className="text-xs font-medium uppercase tracking-wider text-brand-muted">
                 Saldo Disponible
               </span>
-              <p className="mt-1 text-3xl font-extrabold tracking-tight text-brand-accent">
+              <p className="mt-1 text-3xl font-extrabold tracking-tight text-brand-accent-text">
                 {account.balance}
               </p>
               <p className="mt-1 text-xs text-brand-muted">
@@ -183,12 +183,12 @@ export function AccountDetailModal({
           <div className="flex-1 overflow-y-auto pr-1">
             {loading ? (
               <div className="flex flex-col items-center justify-center py-12 text-brand-muted">
-                <Loader2 className="h-8 w-8 animate-spin text-brand-accent" />
+                <Loader2 className="h-8 w-8 animate-spin text-brand-accent-text" />
                 <span className="mt-2 text-xs">Cargando movimientos...</span>
               </div>
             ) : movements.length === 0 ? (
               <div className="rounded-xl border border-white/5 bg-brand-surface-2/40 py-10 text-center">
-                <Calendar className="mx-auto h-8 w-8 text-brand-muted/40" />
+                <Calendar className="mx-auto h-8 w-8 text-brand-muted" />
                 <p className="mt-2 text-sm font-medium text-brand-text">Sin movimientos</p>
                 <p className="text-xs text-brand-muted">Esta cuenta aún no registra operaciones recientes.</p>
               </div>

@@ -101,7 +101,7 @@ function Pagination({
             aria-current={p === page ? "page" : undefined}
             className={cn(
                 "h-8 min-w-8 rounded-xl px-2 text-sm font-medium transition-colors duration-150",
-              p === page ? "bg-brand-accent text-brand-bg" : "text-brand-muted hover:bg-white/5 hover:text-brand-text",
+              p === page ? "bg-brand-accent text-brand-on-accent" : "text-brand-muted hover:bg-white/5 hover:text-brand-text",
             )}
           >
             {p}
@@ -164,7 +164,7 @@ function RoleBadge({ role }: { role: ClientRole }) {
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
-        isAdmin ? "bg-brand-accent/15 text-brand-accent" : "bg-brand-surface-2 text-brand-light/80",
+        isAdmin ? "bg-brand-accent/15 text-brand-accent-text" : "bg-brand-surface-2 text-brand-light/80",
       )}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -429,7 +429,7 @@ function ClientDialog({
                       <span
                         className={cn(
                           "flex h-10 w-10 items-center justify-center rounded-xl",
-                          selected ? "bg-brand-accent/15 text-brand-accent" : "bg-brand-surface-2 text-brand-light/80",
+                          selected ? "bg-brand-accent/15 text-brand-accent-text" : "bg-brand-surface-2 text-brand-light/80",
                         )}
                       >
                         <Icon className="h-4 w-4" aria-hidden="true" />
@@ -562,7 +562,7 @@ function DeleteClientDialog({
         </h3>
         <p className="mt-2 text-sm text-brand-muted">Esta acción no se puede deshacer.</p>
         {client.role === "admin" ? (
-          <div className="mt-4 rounded-xl border border-brand-accent/20 bg-brand-accent/10 px-4 py-3 text-sm text-brand-accent">
+          <div className="mt-4 rounded-xl border border-brand-accent/20 bg-brand-accent/10 px-4 py-3 text-sm text-brand-accent-text">
             Estás eliminando una cuenta de administrador.
           </div>
         ) : null}
@@ -581,7 +581,7 @@ function DeleteClientDialog({
             type="button"
             onClick={() => void onConfirm()}
             disabled={loading}
-            className="rounded-xl bg-brand-negative px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-xl bg-brand-negative-solid px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Eliminando…" : "Sí, eliminar"}
           </button>
@@ -707,7 +707,7 @@ function ChangeClientStatusDialog({
             disabled={loading}
             className={cn(
               "inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-              isBlocking ? "bg-brand-negative hover:opacity-90" : "bg-brand-positive hover:opacity-90",
+              isBlocking ? "bg-brand-negative-solid hover:opacity-90" : "bg-brand-positive-solid hover:opacity-90",
             )}
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
@@ -921,7 +921,7 @@ function AdminDashboard() {
                 className={cn(
                   "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
                   filter === f.key
-                    ? "bg-brand-accent text-brand-bg"
+                    ? "bg-brand-accent text-brand-on-accent"
                     : "border border-white/15 text-brand-muted hover:bg-white/5 hover:text-brand-text",
                 )}
               >
@@ -980,7 +980,7 @@ function AdminDashboard() {
                         </button>
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-brand-accent transition-colors hover:bg-brand-accent/10"
+                          className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-brand-accent-text transition-colors hover:bg-brand-accent/10"
                         >
                           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                           Supervisar
@@ -1657,7 +1657,7 @@ function SubadminManagement({ access }: { access: AdminAccess }) {
 
       <form onSubmit={handleSubmit} noValidate className="rounded-xl border border-white/10 bg-brand-surface p-5">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-accent/15 text-brand-accent">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-accent/15 text-brand-accent-text">
             <UserPlus className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
@@ -1943,7 +1943,7 @@ export function AdminModule() {
             aria-current={activeTab === item.key ? "page" : undefined}
             className={cn(
               "flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors",
-              activeTab === item.key ? "bg-brand-accent text-brand-bg" : "text-brand-muted hover:text-brand-text",
+              activeTab === item.key ? "bg-brand-accent text-brand-on-accent" : "text-brand-muted hover:text-brand-text",
             )}
           >
             {item.label}

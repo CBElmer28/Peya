@@ -42,8 +42,8 @@ function Stepper({ step }: { step: Step }) {
               <span
                 className={cn(
                   "flex h-9 w-9 items-center justify-center rounded-full border-2 text-sm font-semibold transition-colors duration-150",
-                  done && "border-brand-accent bg-brand-accent text-brand-bg",
-                  current && "border-brand-accent bg-transparent text-brand-accent",
+                  done && "border-brand-accent bg-brand-accent text-brand-on-accent",
+                  current && "border-brand-accent bg-transparent text-brand-accent-text",
                   !done && !current && "border-white/20 bg-transparent text-brand-muted",
                 )}
               >
@@ -323,7 +323,7 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
           </button>
 
           <div className="mb-8 flex items-center gap-2">
-            <Sparkles className="h-7 w-7 text-brand-accent" aria-hidden="true" />
+            <Sparkles className="h-7 w-7 text-brand-accent-text" aria-hidden="true" />
             <span className="text-lg font-bold tracking-tight">Peya</span>
           </div>
 
@@ -452,7 +452,7 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
                       ) : null}
 
                       <div className="pointer-events-none absolute inset-4 rounded-[1.5rem] border border-brand-accent/60" aria-hidden="true" />
-                      <div className="pointer-events-none absolute inset-x-0 top-4 text-center text-xs font-medium text-brand-accent">
+                      <div className="pointer-events-none absolute inset-x-0 top-4 text-center text-xs font-medium text-brand-accent-text">
                         Encadra tu rostro
                       </div>
                     </div>
@@ -608,7 +608,7 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
                     type="checkbox"
                     checked={acceptedTerms}
                     onChange={(event) => setAcceptedTerms(event.target.checked)}
-                    className="mt-1 h-4 w-4 rounded border-white/20 bg-brand-bg text-brand-accent focus:ring-brand-accent/40"
+                    className="mt-1 h-4 w-4 rounded border-white/20 bg-brand-bg text-brand-accent-text focus:ring-brand-accent/40"
                   />
                   <span>
                     Acepto los Términos y Condiciones y la Política de Privacidad
@@ -676,12 +676,12 @@ export function RegisterFlow({ onBackToLogin }: RegisterFlowProps) {
 
       <aside className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-brand-surface p-12 md:flex">
         <div className="absolute inset-0 bg-gradient-to-br from-brand-surface to-brand-bg" aria-hidden="true" />
-        <div className="relative flex items-center gap-2 text-brand-accent">
+        <div className="relative flex items-center gap-2 text-brand-accent-text">
           <ShieldCheck className="h-6 w-6" aria-hidden="true" />
           <span className="text-sm font-semibold">Banca protegida de extremo a extremo</span>
         </div>
         <div className="relative">
-          <Camera className="mb-6 h-16 w-16 text-brand-accent" aria-hidden="true" />
+          <Camera className="mb-6 h-16 w-16 text-brand-accent-text" aria-hidden="true" />
           <h2 className="max-w-sm text-3xl font-bold leading-tight text-balance">
             Abre tu cuenta en minutos con una verificación segura.
           </h2>

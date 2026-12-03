@@ -277,7 +277,7 @@ export function AdminOperations() {
                       <button
                         type="button"
                         onClick={() => setSelected(op)}
-                        className="text-xs font-semibold text-brand-accent hover:opacity-80"
+                        className="text-xs font-semibold text-brand-accent-text hover:opacity-80"
                       >
                         Ver detalle
                       </button>
